@@ -35,9 +35,16 @@ interface IProps extends WrappedComponentProps {
   stores?: RealStores;
 }
 
-const unreadCount = (services: Service[]): number =>
+/**
+ * Unread messages across the given services. Only services that are running
+ * count: a workspace that isn't kept loaded has no live counts (turn on
+ * "Keep all workspaces running in the background" for those).
+ */
+const unreadCount = (services: Service[], loaded: Set<Service>): number =>
   services
-    .filter(service => service.isEnabled && !service.isMuted)
+    .filter(
+      service => service.isEnabled && !service.isMuted && loaded.has(service),
+    )
     .reduce((sum, service) => sum + service.unreadDirectMessageCount, 0);
 
 /**
@@ -105,6 +112,7 @@ class WorkspaceTabs extends Component<IProps> {
       ? nextWorkspace
       : activeWorkspace;
     const editHint = intl.formatMessage(messages.editHint);
+    const loaded = new Set<Service>(stores.services.allDisplayedUnordered);
 
     return (
       <div
@@ -116,7 +124,7 @@ class WorkspaceTabs extends Component<IProps> {
             key: '__all__',
             label: intl.formatMessage(messages.allServices),
             isActive: !current,
-            unread: unreadCount(stores.services.all),
+            unread: unreadCount(stores.services.all, loaded),
             onClick: () => {
               if (current) {
                 workspaceActions.deactivate();
@@ -128,7 +136,10 @@ class WorkspaceTabs extends Component<IProps> {
             key: workspace.id ?? workspace.name ?? '',
             label: workspace.name ?? '',
             isActive: current === workspace,
-            unread: unreadCount(workspaceStore.getWorkspaceServices(workspace)),
+            unread: unreadCount(
+              workspaceStore.getWorkspaceServices(workspace),
+              loaded,
+            ),
             title: `${workspace.name ?? ''} (${editHint})`,
             onClick: () => {
               if (current !== workspace) {

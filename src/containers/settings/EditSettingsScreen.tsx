@@ -361,7 +361,8 @@ const messages = defineMessages({
   },
   keepAllWorkspacesLoaded: {
     id: 'settings.app.form.keepAllWorkspacesLoaded',
-    defaultMessage: 'Keep all workspaces loaded',
+    defaultMessage:
+      'Keep all workspaces running in the background (alerts from every workspace)',
   },
   downloadFolderPath: {
     id: 'settings.app.form.downloadFolderPath',
