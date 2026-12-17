@@ -17,9 +17,17 @@ on:
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+  # Used by release.yml to build a given version.
+  workflow_call:
+    inputs:
+      version:
+        description: 'App version to build, e.g. 7.2.4-pakks.2'
+        required: false
+        type: string
+        default: ''
 
 concurrency:
-  group: pakks-builds-${{ github.ref }}
+  group: ${{ github.workflow }}-builds-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -92,9 +100,13 @@ jobs:
 
       - name: Build packages
         shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
           VERSION_ARGS=""
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+          if [[ -n "$INPUT_VERSION" ]]; then
+            VERSION_ARGS="-c.extraMetadata.version=$INPUT_VERSION"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             VERSION_ARGS="-c.extraMetadata.version=${GITHUB_REF_NAME#v}"
           fi
           pnpm build ${{ matrix.targets }} --publish never $VERSION_ARGS
