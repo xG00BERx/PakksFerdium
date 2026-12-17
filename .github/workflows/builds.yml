@@ -13,21 +13,16 @@
 
 name: Builds
 
+# PakksFerdium: upstream's release pipeline is manual-only here. Its nightly
+# job pushes to develop/nightly and builds macOS too, which would burn
+# Actions minutes on this private repo. Use pakks-builds.yml instead.
 on:
-  # Push to any tracked branches
-  push:
-    branches: [develop, release, nightly]
-  # PRs only on develop branch
-  pull_request:
-    branches: [develop]
   # Manual trigger from the UI
   workflow_dispatch:
     inputs:
       message:
         description: 'Message for build'
         required: true
-  schedule:
-    - cron: '0 0 * * *' # every night at 12 am
 
 env:
   USE_HARD_LINKS: false

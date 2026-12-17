@@ -1,5 +1,11 @@
 overrides:
   usocket: _EXCLUDED_
+  # electron-builder drops string-width@4.2.3 / strip-ansi@6.0.1 from the
+  # packaged app when they are also installed under an npm alias, which
+  # breaks the local server (sqlite3 -> npmlog -> wide-align). Point the
+  # aliases at a different patch version so both copies get packaged.
+  '@isaacs/cliui>string-width-cjs': npm:string-width@4.2.2
+  '@isaacs/cliui>strip-ansi-cjs': npm:strip-ansi@6.0.0
 
 peerDependencyRules:
   allowedVersions:

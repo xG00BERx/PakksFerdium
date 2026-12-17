@@ -6,13 +6,12 @@
 name: Update Ferdium package on winget
 
 on:
+  # PakksFerdium: no longer runs on releases of this repo.
   workflow_dispatch:
     inputs:
       message:
         description: 'Channel to update'
         required: false
-  release:
-    types: [published]
 
 env:
   REPO_URL: https://api.github.com/repos/ferdium/ferdium-app/releases

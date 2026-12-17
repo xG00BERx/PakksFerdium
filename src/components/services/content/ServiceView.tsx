@@ -9,6 +9,12 @@ import {
 } from 'react-intl';
 import TopBarProgress from 'react-topbar-progress-indicator';
 import { CUSTOM_WEBSITE_RECIPE_ID } from '../../../config';
+import {
+  dashboardUIState,
+  getTileRect,
+  isDashboardModeActive,
+} from '../../../features/dashboard';
+import DashboardTileChrome from '../../../features/dashboard/DashboardTileChrome';
 import WebControlsScreen from '../../../features/webControls/containers/WebControlsScreen';
 import type ServiceModel from '../../../models/Service';
 import type { RealStores } from '../../../stores';
@@ -107,13 +113,33 @@ class ServiceView extends Component<IProps, IState> {
         service.recipe.id === CUSTOM_WEBSITE_RECIPE_ID) ||
       navigationBarManualActive;
 
+    const isDashboard = isDashboardModeActive(stores!);
+    const tileRect = isDashboard ? getTileRect(stores!, service.id) : null;
+    const isOnDashboard = tileRect !== null;
+    // In dashboard mode every visible tile behaves like the active service.
+    const isShown = service.isActive || isOnDashboard;
+
     const webviewClasses = classnames({
       services__webview: true,
       'services__webview-wrapper': true,
       'services__webview-wrapper--with-navbar': showNavBar,
       'is-active': service.isActive,
       'services__webview--force-repaint': this.state.forceRepaint,
+      'dashboard-tile': isDashboard,
+      'dashboard-tile--hidden': isDashboard && !isOnDashboard,
+      'dashboard-tile--maximized': dashboardUIState.maximizedId === service.id,
+      'dashboard-tile--dragging': dashboardUIState.draftId === service.id,
     });
+
+    const wrapperStyle = tileRect
+      ? {
+          order: service.order,
+          left: `${tileRect.x * 100}%`,
+          top: `${tileRect.y * 100}%`,
+          width: `${tileRect.w * 100}%`,
+          height: `${tileRect.h * 100}%`,
+        }
+      : { order: service.order };
 
     const statusBar = this.state.statusBarVisible ? (
       <StatusBarTargetUrl text={this.state.targetUrl} />
@@ -123,9 +149,12 @@ class ServiceView extends Component<IProps, IState> {
       <div
         className={webviewClasses}
         data-name={service.name}
-        style={{ order: service.order }}
+        style={wrapperStyle}
       >
-        {service.isActive && service.isEnabled && (
+        {isOnDashboard && (
+          <DashboardTileChrome service={service} reload={reload} />
+        )}
+        {isShown && service.isEnabled && (
           <>
             {service.hasCrashed && (
               <WebviewCrashHandler
@@ -197,7 +226,7 @@ class ServiceView extends Component<IProps, IState> {
         ) : (
           // eslint-disable-next-line react/jsx-no-useless-fragment
           <>
-            {service.isActive && (
+            {isShown && (
               <ServiceDisabled
                 name={service.name === '' ? service.recipe.name : service.name}
                 // webview={service.webview} // TODO: [TECH DEBT][PROPS NOT EXIST IN COMPONENT] check it

@@ -10,6 +10,12 @@ import type { Actions } from '../actions/lib/actions';
 import type { ApiInterface } from '../api';
 import { DEFAULT_SERVICE_SETTINGS, KEEP_WS_LOADED_USID } from '../config';
 import { ferdiumVersion } from '../environment-remote';
+import {
+  dashboardUIState,
+  getEffectiveLayout,
+  isDashboardModeActive,
+  showTile,
+} from '../features/dashboard';
 import { workspaceStore } from '../features/workspaces';
 import { writeTextToClipboard } from '../helpers/clipboard-helpers';
 import {
@@ -198,6 +204,11 @@ export default class ServicesStore extends TypedStore {
     );
 
     reaction(
+      () => [...this._dashboardServiceIds].join(','),
+      () => this._wakeDashboardServices(),
+    );
+
+    reaction(
       () => this.stores.settings.app.splitMode,
       () => {
         this._shareSettingsWithServiceProcess();
@@ -269,13 +280,41 @@ export default class ServicesStore extends TypedStore {
    */
   serviceMaintenanceTick = debounce(this._serviceMaintenanceTicker, ms('10s'));
 
+  get _dashboardStores() {
+    return { settings: this.stores.settings, services: this };
+  }
+
+  /** Services currently shown as tiles in dashboard mode. */
+  get _dashboardServiceIds(): Set<string> {
+    if (!isDashboardModeActive(this.stores)) {
+      return new Set();
+    }
+    return new Set(Object.keys(getEffectiveLayout(this._dashboardStores)));
+  }
+
+  /** Wake every dashboard tile right away instead of on the next tick. */
+  @action _wakeDashboardServices() {
+    for (const id of this._dashboardServiceIds) {
+      const service = this.one(id);
+      if (service?.isEnabled && service.isHibernationRequested) {
+        this._awake({ serviceId: id });
+      }
+    }
+  }
+
   /**
    * Run various maintenance tasks on services
    */
   _serviceMaintenance() {
+    const onDashboard = this._dashboardServiceIds;
     for (const service of this.enabled) {
-      // Defines which services should be hibernated or woken up
-      if (!service.isActive) {
+      // Tiles on the dashboard are always on screen, so keep them awake.
+      if (onDashboard.has(service.id)) {
+        service.lastUsed = Date.now();
+        if (service.isHibernationRequested) {
+          this._awake({ serviceId: service.id });
+        }
+      } else if (!service.isActive) {
         if (
           !service.lastHibernated &&
           Date.now() - service.lastUsed >
@@ -673,6 +712,17 @@ export default class ServicesStore extends TypedStore {
     }
     this._setIsActive(service, true);
     this._awake({ serviceId: service.id });
+
+    if (isDashboardModeActive(this.stores)) {
+      // Picking a hidden service from the sidebar puts it back on the dashboard.
+      showTile(this._dashboardStores, this.actions, service.id);
+      if (
+        dashboardUIState.maximizedId &&
+        dashboardUIState.maximizedId !== service.id
+      ) {
+        dashboardUIState.toggleMaximized(service.id);
+      }
+    }
     service.retryFailedLoad(this.stores.app.isOnline, true);
 
     if (
@@ -779,7 +829,11 @@ export default class ServicesStore extends TypedStore {
       if (service) {
         if (service.webview) {
           this._focusService({ serviceId: service.id });
-          if (this.stores.settings.app.splitMode && !focusEvent) {
+          if (
+            this.stores.settings.app.splitMode &&
+            !this.stores.settings.app.dashboardMode &&
+            !focusEvent
+          ) {
             setTimeout(() => {
               document
                 .querySelector('.services__webview-wrapper.is-active')

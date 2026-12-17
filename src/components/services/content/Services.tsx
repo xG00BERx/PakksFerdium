@@ -1,4 +1,4 @@
-import { observer } from 'mobx-react';
+import { inject, observer } from 'mobx-react';
 import ms from 'ms';
 import { Component, type ReactElement } from 'react';
 import Confetti from 'react-confetti';
@@ -9,7 +9,14 @@ import {
 } from 'react-intl';
 import withStyles, { type WithStylesProps } from 'react-jss';
 import { Link } from 'react-router-dom';
+import type { Actions } from '../../../actions/lib/actions';
+import {
+  getEffectiveLayout,
+  isDashboardModeActive,
+  showAllTiles,
+} from '../../../features/dashboard';
 import type Service from '../../../models/Service';
+import type { RealStores } from '../../../stores';
 import Appear from '../../ui/effects/Appear';
 import ServiceView from './ServiceView';
 
@@ -25,6 +32,15 @@ const messages = defineMessages({
   serverless: {
     id: 'services.serverless',
     defaultMessage: 'Use Ferdium without an Account',
+  },
+  dashboardEmpty: {
+    id: 'services.dashboardEmpty',
+    defaultMessage:
+      'Every service is hidden from the dashboard. Pick one in the sidebar, or show them all.',
+  },
+  dashboardShowAll: {
+    id: 'services.dashboardShowAll',
+    defaultMessage: 'Show all services',
   },
   serverInfo: {
     id: 'services.serverInfo',
@@ -57,12 +73,15 @@ interface IProps extends WrappedComponentProps, WithStylesProps<typeof styles> {
   }) => void;
   userHasCompletedSignup: boolean;
   isSpellcheckerEnabled: boolean;
+  stores?: RealStores;
+  actions?: Actions;
 }
 
 interface IState {
   showConfetti: boolean;
 }
 
+@inject('stores', 'actions')
 @observer
 class Services extends Component<IProps, IState> {
   confettiTimeout: number | null = null;
@@ -103,7 +122,15 @@ class Services extends Component<IProps, IState> {
       classes,
       isSpellcheckerEnabled,
       intl,
+      stores,
+      actions,
     } = this.props;
+
+    const showDashboardEmpty =
+      !!stores &&
+      isDashboardModeActive(stores) &&
+      services.length > 0 &&
+      Object.keys(getEffectiveLayout(stores)).length === 0;
 
     const { showConfetti } = this.state;
 
@@ -133,6 +160,18 @@ class Services extends Component<IProps, IState> {
               </Appear>
             </div>
           </Appear>
+        )}
+        {showDashboardEmpty && (
+          <div className="dashboard-empty">
+            <p>{intl.formatMessage(messages.dashboardEmpty)}</p>
+            <button
+              type="button"
+              className="button"
+              onClick={() => showAllTiles(stores!, actions!)}
+            >
+              {intl.formatMessage(messages.dashboardShowAll)}
+            </button>
+          </div>
         )}
         {services
           .filter(service => !service.isTodosService)

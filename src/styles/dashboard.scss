@@ -1,0 +1,224 @@
+@use './config.scss' as *;
+
+// Dashboard mode: every service is a tile that can be moved and resized.
+$dashboard-header-height: 26px; // keep in sync with DASHBOARD_HEADER_HEIGHT
+$dashboard-gutter: 3px;
+$dashboard-handle: 8px;
+
+.mode__dashboard {
+  .services {
+    overflow: hidden;
+
+    .services__webview.dashboard-tile {
+      border: $dashboard-gutter solid var(--service-webview-corner-color);
+      box-sizing: border-box;
+      padding-top: $dashboard-header-height;
+      position: absolute;
+      transition:
+        left 0.12s ease-out,
+        top 0.12s ease-out,
+        width 0.12s ease-out,
+        height 0.12s ease-out;
+      z-index: 1;
+
+      &.is-active {
+        z-index: 100;
+
+        .dashboard-tile__header {
+          box-shadow: inset 0 -2px 0 $theme-brand-primary;
+        }
+      }
+
+      &.dashboard-tile--dragging {
+        opacity: 0.85;
+        transition: none;
+        z-index: 150;
+      }
+
+      &.dashboard-tile--maximized {
+        z-index: 200;
+      }
+
+      // Off-dashboard services stay mounted (webviews must not be torn down),
+      // just out of sight.
+      &.dashboard-tile--hidden {
+        height: 100%;
+        left: 0;
+        pointer-events: none;
+        top: 0;
+        visibility: hidden;
+        width: 100%;
+        z-index: -1;
+      }
+    }
+  }
+}
+
+.dashboard-tile__header {
+  align-items: center;
+  background: $theme-gray-lighter;
+  color: $theme-text-color;
+  cursor: grab;
+  display: flex;
+  font-size: 12px;
+  gap: 6px;
+  height: $dashboard-header-height;
+  left: 0;
+  padding: 0 4px 0 8px;
+  position: absolute;
+  right: 0;
+  top: 0;
+  user-select: none;
+  z-index: 400;
+
+  &.is-dragging {
+    cursor: grabbing;
+  }
+
+  .dashboard-tile__icon {
+    height: 16px;
+    pointer-events: none;
+    width: 16px;
+  }
+
+  .dashboard-tile__title {
+    flex: 1;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dashboard-tile__badge {
+    background: $theme-brand-danger;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 10px;
+    line-height: 16px;
+    min-width: 16px;
+    padding: 0 4px;
+    text-align: center;
+  }
+
+  .dashboard-tile__actions {
+    display: flex;
+    gap: 2px;
+
+    button {
+      align-items: center;
+      border-radius: 3px;
+      color: inherit;
+      cursor: pointer;
+      display: flex;
+      height: 20px;
+      justify-content: center;
+      opacity: 0.6;
+      width: 22px;
+
+      &:hover {
+        background: rgba(0, 0, 0, 0.08);
+        opacity: 1;
+      }
+    }
+  }
+}
+
+.theme__dark .dashboard-tile__header {
+  background: $dark-theme-gray-dark;
+  color: $dark-theme-text-color;
+
+  .dashboard-tile__actions button:hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
+}
+
+.dashboard-tile__resize {
+  position: absolute;
+  z-index: 410;
+
+  &--n,
+  &--s {
+    cursor: ns-resize;
+    height: $dashboard-handle;
+    left: $dashboard-handle;
+    right: $dashboard-handle;
+  }
+
+  &--e,
+  &--w {
+    bottom: $dashboard-handle;
+    cursor: ew-resize;
+    top: $dashboard-handle;
+    width: $dashboard-handle;
+  }
+
+  &--n {
+    top: -$dashboard-gutter - 2px;
+  }
+
+  &--s {
+    bottom: -$dashboard-gutter - 2px;
+  }
+
+  &--e {
+    right: -$dashboard-gutter - 2px;
+  }
+
+  &--w {
+    left: -$dashboard-gutter - 2px;
+  }
+
+  &--ne,
+  &--nw,
+  &--se,
+  &--sw {
+    height: $dashboard-handle * 1.5;
+    width: $dashboard-handle * 1.5;
+  }
+
+  &--ne {
+    cursor: nesw-resize;
+    right: -$dashboard-gutter - 2px;
+    top: -$dashboard-gutter - 2px;
+  }
+
+  &--nw {
+    cursor: nwse-resize;
+    left: -$dashboard-gutter - 2px;
+    top: -$dashboard-gutter - 2px;
+  }
+
+  &--se {
+    bottom: -$dashboard-gutter - 2px;
+    cursor: nwse-resize;
+    right: -$dashboard-gutter - 2px;
+  }
+
+  &--sw {
+    bottom: -$dashboard-gutter - 2px;
+    cursor: nesw-resize;
+    left: -$dashboard-gutter - 2px;
+  }
+}
+
+// While a tile is moved or resized, webviews would swallow the pointer.
+.dashboard--dragging {
+  cursor: grabbing;
+  user-select: none;
+
+  webview {
+    pointer-events: none;
+  }
+}
+
+.dashboard-empty {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  inset: 0;
+  justify-content: center;
+  position: absolute;
+  text-align: center;
+  z-index: 0;
+}

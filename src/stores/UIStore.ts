@@ -51,6 +51,13 @@ export default class UIStore extends TypedStore {
       { fireImmediately: true },
     );
     reaction(
+      () => this.isDashboardModeActive,
+      () => {
+        this._setupModeInDOM();
+      },
+      { fireImmediately: true },
+    );
+    reaction(
       () => this.splitColumnsNo,
       () => {
         this._setupColumnsInDOM();
@@ -84,7 +91,11 @@ export default class UIStore extends TypedStore {
   }
 
   @computed get isSplitModeActive(): boolean {
-    return this.stores.settings.app.splitMode;
+    return this.stores.settings.app.splitMode && !this.isDashboardModeActive;
+  }
+
+  @computed get isDashboardModeActive(): boolean {
+    return Boolean(this.stores.settings.app.dashboardMode);
   }
 
   @computed get splitColumnsNo(): number {
@@ -155,6 +166,10 @@ export default class UIStore extends TypedStore {
     } else {
       document.body.classList.remove('mode__split');
     }
+    document.body.classList.toggle(
+      'mode__dashboard',
+      this.isDashboardModeActive,
+    );
   }
 
   _setupColumnsInDOM(): void {

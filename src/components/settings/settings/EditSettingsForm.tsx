@@ -906,6 +906,8 @@ class EditSettingsForm extends Component<IProps, IState> {
                   />
                 )}
 
+                <Toggle {...form.$('dashboardMode').bind()} />
+
                 <HrSections />
                 <H2 className="settings__section_header">
                   {intl.formatMessage(messages.sectionAccentColorSettings)}
@@ -965,6 +967,8 @@ class EditSettingsForm extends Component<IProps, IState> {
                 <Toggle {...form.$('hideRecipesButton').bind()} />
 
                 <Toggle {...form.$('hideSplitModeButton').bind()} />
+
+                <Toggle {...form.$('hideDashboardButton').bind()} />
 
                 <Toggle {...form.$('hideWorkspacesButton').bind()} />
 

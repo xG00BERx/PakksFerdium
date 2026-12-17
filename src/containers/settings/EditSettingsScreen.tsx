@@ -214,6 +214,15 @@ const messages = defineMessages({
     id: 'settings.app.form.splitColumns',
     defaultMessage: 'Number of columns',
   },
+  dashboardMode: {
+    id: 'settings.app.form.dashboardMode',
+    defaultMessage:
+      'Enable Dashboard Mode (show services as movable, resizable tiles)',
+  },
+  hideDashboardButton: {
+    id: 'settings.app.form.hideDashboardButton',
+    defaultMessage: 'Hide Dashboard Mode button',
+  },
   serviceRibbonWidth: {
     id: 'settings.app.form.serviceRibbonWidth',
     defaultMessage: 'Sidebar width',
@@ -482,6 +491,7 @@ class EditSettingsScreen extends Component<
       universalDarkMode: Boolean(settingsData.universalDarkMode),
       splitMode: Boolean(settingsData.splitMode),
       splitColumns: Number(settingsData.splitColumns),
+      dashboardMode: Boolean(settingsData.dashboardMode),
       serviceRibbonWidth: Number(settingsData.serviceRibbonWidth),
       webviewPaddingSize: Number(settingsData.webviewPaddingSize),
       serviceWebviewBorderRadius: Number(
@@ -496,6 +506,7 @@ class EditSettingsScreen extends Component<
       hideCollapseButton: Boolean(settingsData.hideCollapseButton),
       hideRecipesButton: Boolean(settingsData.hideRecipesButton),
       hideSplitModeButton: Boolean(settingsData.hideSplitModeButton),
+      hideDashboardButton: Boolean(settingsData.hideDashboardButton),
       useGrayscaleServices: Boolean(settingsData.useGrayscaleServices),
       grayscaleServicesDim: Number(settingsData.grayscaleServicesDim),
       hideWorkspacesButton: Boolean(settingsData.hideWorkspacesButton),
@@ -1171,6 +1182,15 @@ class EditSettingsScreen extends Component<
           ),
           default: DEFAULT_APP_SETTINGS.splitColumns,
         },
+        dashboardMode: {
+          label: intl.formatMessage(messages.dashboardMode),
+          value: ifUndefined<boolean>(
+            settings.all.app.dashboardMode,
+            DEFAULT_APP_SETTINGS.dashboardMode,
+          ),
+          default: DEFAULT_APP_SETTINGS.dashboardMode,
+          type: 'checkbox',
+        },
         serviceRibbonWidth: {
           label: intl.formatMessage(messages.serviceRibbonWidth),
           value: ifUndefined<number>(
@@ -1259,6 +1279,15 @@ class EditSettingsScreen extends Component<
             DEFAULT_APP_SETTINGS.hideSplitModeButton,
           ),
           default: DEFAULT_APP_SETTINGS.hideSplitModeButton,
+          type: 'checkbox',
+        },
+        hideDashboardButton: {
+          label: intl.formatMessage(messages.hideDashboardButton),
+          value: ifUndefined<boolean>(
+            settings.all.app.hideDashboardButton,
+            DEFAULT_APP_SETTINGS.hideDashboardButton,
+          ),
+          default: DEFAULT_APP_SETTINGS.hideDashboardButton,
           type: 'checkbox',
         },
         useGrayscaleServices: {

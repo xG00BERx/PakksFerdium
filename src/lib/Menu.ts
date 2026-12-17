@@ -27,6 +27,7 @@ import {
   altKey,
   chromeVersion,
   cmdOrCtrlShortcutKey,
+  dashboardModeToggleShortcutKey,
   downloadsShortcutKey,
   electronVersion,
   isLinux,
@@ -44,6 +45,11 @@ import {
   workspaceToggleShortcutKey,
 } from '../environment';
 import { ferdiumVersion } from '../environment-remote';
+import {
+  autoArrangeDashboard,
+  setDashboardMode,
+  showAllTiles,
+} from '../features/dashboard';
 import { todoActions } from '../features/todos/actions';
 import workspaceActions from '../features/workspaces/actions';
 import { workspaceStore } from '../features/workspaces/index';
@@ -151,6 +157,18 @@ export const menuItems = defineMessages({
   splitModeToggle: {
     id: 'menu.view.splitModeToggle',
     defaultMessage: 'Toggle Split Mode',
+  },
+  dashboardModeToggle: {
+    id: 'menu.view.dashboardModeToggle',
+    defaultMessage: 'Toggle Dashboard Mode',
+  },
+  dashboardAutoArrange: {
+    id: 'menu.view.dashboardAutoArrange',
+    defaultMessage: 'Auto-arrange Dashboard',
+  },
+  dashboardShowAll: {
+    id: 'menu.view.dashboardShowAll',
+    defaultMessage: 'Show All Services on Dashboard',
   },
   toggleDarkMode: {
     id: 'menu.view.toggleDarkMode',
@@ -573,10 +591,39 @@ function titleBarTemplateFactory(
           click: () => {
             window['ferdium'].actions.settings.update({
               type: 'app',
-              data: {
-                splitMode: !window['ferdium'].stores.settings.app.splitMode,
-              },
+              data: window['ferdium'].stores.settings.app.splitMode
+                ? { splitMode: false }
+                : { splitMode: true, dashboardMode: false },
             });
+          },
+        },
+        {
+          label: intl.formatMessage(menuItems.dashboardModeToggle),
+          accelerator: `${dashboardModeToggleShortcutKey()}`,
+          type: 'checkbox',
+          checked: Boolean(window['ferdium'].stores.settings.app.dashboardMode),
+          click: () => {
+            setDashboardMode(
+              window['ferdium'].actions,
+              !window['ferdium'].stores.settings.app.dashboardMode,
+            );
+          },
+        },
+        {
+          label: intl.formatMessage(menuItems.dashboardAutoArrange),
+          enabled: Boolean(window['ferdium'].stores.settings.app.dashboardMode),
+          click: () => {
+            autoArrangeDashboard(
+              window['ferdium'].stores,
+              window['ferdium'].actions,
+            );
+          },
+        },
+        {
+          label: intl.formatMessage(menuItems.dashboardShowAll),
+          enabled: Boolean(window['ferdium'].stores.settings.app.dashboardMode),
+          click: () => {
+            showAllTiles(window['ferdium'].stores, window['ferdium'].actions);
           },
         },
         {

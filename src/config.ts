@@ -568,6 +568,11 @@ export const SPLIT_COLUMNS_MAX = 5;
 
 export const DEFAULT_LOADER_COLOR = '#FFFFFF';
 
+// This is a customized build (dashboard mode). Updating the app itself from
+// the official Ferdium releases would replace it with a build that has no
+// dashboard, so self-updates are off. Recipe updates still run.
+export const APP_SELF_UPDATE_ENABLED = false;
+
 export const DEFAULT_APP_SETTINGS = {
   autoLaunchOnStart: false,
   autoLaunchInBackground: false,
@@ -597,6 +602,8 @@ export const DEFAULT_APP_SETTINGS = {
   serviceWebviewBorderRadius: SERVICE_WEBVIEW_BORDER_RADIUS_DEFAULT,
   splitMode: false,
   splitColumns: 3,
+  dashboardMode: false,
+  dashboardLayout: {},
   fallbackLocale: 'en-US',
   beta: false,
   isAppMuted: false,
@@ -641,6 +648,7 @@ export const DEFAULT_APP_SETTINGS = {
   isMenuCollapsed: false,
   hideRecipesButton: false,
   hideSplitModeButton: true,
+  hideDashboardButton: false,
   useGrayscaleServices: false,
   grayscaleServicesDim: 50,
   hideWorkspacesButton: false,

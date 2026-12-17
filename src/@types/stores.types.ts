@@ -119,6 +119,8 @@ export interface AppStore extends TypedStore {
   spellcheckerLanguage: string;
   splitMode: boolean;
   splitColumns: number;
+  dashboardMode: boolean;
+  dashboardLayout: Record<string, unknown>;
   timeOfflineStart: () => void;
   timeSuspensionStart: () => void;
   updateStatus: () => void;
@@ -291,6 +293,7 @@ interface UIStore extends TypedStore {
   isDarkThemeActive: () => void;
   isSplitModeActive: () => void;
   splitColumnsNo: () => void;
+  isDashboardModeActive: () => void;
   showMessageBadgesEvenWhenMuted: boolean;
   theme: () => void;
 }

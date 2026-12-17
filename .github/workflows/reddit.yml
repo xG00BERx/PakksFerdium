@@ -1,8 +1,8 @@
 name: Publish to Reddit
 
 on:
-  release:
-    types: [released]
+  # PakksFerdium: upstream announcement, manual-only in this repo.
+  workflow_dispatch:
 
 jobs:
   test:

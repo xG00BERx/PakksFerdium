@@ -9,6 +9,8 @@ import {
   mdiLock,
   mdiMenu,
   mdiPlusBox,
+  mdiViewDashboard,
+  mdiViewDashboardOutline,
   mdiViewGrid,
   mdiViewSplitVertical,
 } from '@mdi/js';
@@ -23,6 +25,7 @@ import { Tooltip as ReactTooltip } from 'react-tooltip';
 import type { Actions } from '../../actions/lib/actions';
 import {
   addNewServiceShortcutKey,
+  dashboardModeToggleShortcutKey,
   downloadsShortcutKey,
   lockFerdiumShortcutKey,
   muteFerdiumShortcutKey,
@@ -31,6 +34,7 @@ import {
   todosToggleShortcutKey,
   workspaceToggleShortcutKey,
 } from '../../environment';
+import { setDashboardMode } from '../../features/dashboard';
 import { todosStore } from '../../features/todos';
 import { todoActions } from '../../features/todos/actions';
 import globalMessages from '../../i18n/globalMessages';
@@ -43,6 +47,10 @@ const messages = defineMessages({
   addNewService: {
     id: 'sidebar.addNewService',
     defaultMessage: 'Add new service',
+  },
+  dashboardModeToggle: {
+    id: 'sidebar.dashboardModeToggle',
+    defaultMessage: 'Dashboard Mode Toggle',
   },
   splitModeToggle: {
     id: 'sidebar.splitModeToggle',
@@ -165,8 +173,10 @@ class Sidebar extends Component<IProps, IState> {
       hideSettingsButton,
       hideDownloadButton,
       hideSplitModeButton,
+      hideDashboardButton,
       useHorizontalStyle,
       splitMode,
+      dashboardMode,
     } = stores!.settings.app;
     const { intl } = this.props;
     const todosToggleMessage = todosStore.isTodosPanelVisible
@@ -183,6 +193,7 @@ class Sidebar extends Component<IProps, IState> {
       !hideNotificationsButton,
       !hideSettingsButton,
       !hideSplitModeButton,
+      !hideDashboardButton,
       todosStore.isFeatureEnabledByUser,
     ].filter(Boolean).length;
 
@@ -253,9 +264,9 @@ class Sidebar extends Component<IProps, IState> {
             onClick={() => {
               actions!.settings.update({
                 type: 'app',
-                data: {
-                  splitMode: !splitMode,
-                },
+                data: splitMode
+                  ? { splitMode: false }
+                  : { splitMode: true, dashboardMode: false },
               });
             }}
             className="sidebar__button sidebar__button--split-mode-toggle"
@@ -265,6 +276,26 @@ class Sidebar extends Component<IProps, IState> {
             )} (${splitModeToggleShortcutKey(false)})`}
           >
             <Icon icon={mdiViewSplitVertical} size={1.5} />
+          </button>
+        ) : null}
+        {!hideDashboardButton && !isMenuCollapsed ? (
+          <button
+            type="button"
+            onClick={() => {
+              setDashboardMode(actions!, !dashboardMode);
+            }}
+            className={`sidebar__button sidebar__button--dashboard-mode-toggle ${
+              dashboardMode ? 'is-active' : ''
+            }`}
+            data-tooltip-id="tooltip-sidebar-button"
+            data-tooltip-content={`${intl.formatMessage(
+              messages.dashboardModeToggle,
+            )} (${dashboardModeToggleShortcutKey(false)})`}
+          >
+            <Icon
+              icon={dashboardMode ? mdiViewDashboard : mdiViewDashboardOutline}
+              size={1.5}
+            />
           </button>
         ) : null}
         {!hideWorkspacesButton && !isMenuCollapsed ? (

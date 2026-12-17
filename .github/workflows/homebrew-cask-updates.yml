@@ -1,8 +1,7 @@
 name: Homebrew cask updates
 
 on:
-  release:
-    types: [published]
+  # PakksFerdium: no longer runs on releases of this repo.
   # Manual trigger from the UI
   workflow_dispatch:
     inputs:

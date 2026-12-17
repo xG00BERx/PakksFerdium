@@ -24,7 +24,11 @@ import { v4 as uuidV4 } from 'uuid';
 import type { Stores } from '../@types/stores.types';
 import type { Actions } from '../actions/lib/actions';
 import type { ApiInterface } from '../api';
-import { CHECK_INTERVAL, DEFAULT_APP_SETTINGS } from '../config';
+import {
+  APP_SELF_UPDATE_ENABLED,
+  CHECK_INTERVAL,
+  DEFAULT_APP_SETTINGS,
+} from '../config';
 import {
   electronVersion,
   isMac,
@@ -577,7 +581,11 @@ export default class AppStore extends TypedStore {
   }
 
   @action _checkForUpdates() {
-    if (this.isOnline && this.stores.settings.app.automaticUpdates) {
+    if (
+      APP_SELF_UPDATE_ENABLED &&
+      this.isOnline &&
+      this.stores.settings.app.automaticUpdates
+    ) {
       debug('_checkForUpdates: sending event to autoUpdate:check');
       this.updateStatus = this.updateStatusTypes.CHECKING;
       ipcRenderer.send('autoUpdate', {

@@ -2,12 +2,15 @@ import { BrowserWindow, ipcMain } from 'electron';
 import { autoUpdater } from 'electron-updater';
 // eslint-disable-next-line import/no-cycle
 import { appEvents } from '../..';
+import { APP_SELF_UPDATE_ENABLED } from '../../config';
 import { isSnap } from '../../environment';
 
 const debug = require('../../preload-safe-debug')('Ferdium:ipcApi:autoUpdate');
 
 export default (params: { mainWindow: BrowserWindow; settings: any }) => {
-  const enableUpdate = Boolean(params.settings.app.get('automaticUpdates'));
+  const enableUpdate =
+    APP_SELF_UPDATE_ENABLED &&
+    Boolean(params.settings.app.get('automaticUpdates'));
 
   // The following line is a workaround to force the development update. Should only be used for development purposes.
   // autoUpdater.forceDevUpdateConfig = true;
