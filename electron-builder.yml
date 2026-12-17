@@ -8,8 +8,13 @@ electronFuses:
   enableEmbeddedAsarIntegrityValidation: true
   onlyLoadAppFromAsar: true
 
+# PakksFerdium: the app updates itself from this fork's GitHub Releases,
+# never from upstream Ferdium.
 publish:
   provider: github
+  owner: xG00BERx
+  repo: PakksFerdium
+  releaseType: release
 
 snapcraft:
   base: core24
