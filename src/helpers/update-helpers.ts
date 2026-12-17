@@ -1,5 +1,6 @@
 import { Octokit } from '@octokit/core';
 import { type IntlShape, defineMessages } from 'react-intl';
+import { RELEASES_GITHUB_OWNER, RELEASES_GITHUB_REPO } from '../config';
 
 export const getFerdiumVersion = (
   currentLocation: string,
@@ -48,8 +49,8 @@ export async function getUpdateInfoFromGH(
     const response = await octokit.request(
       'GET /repos/{owner}/{repo}/releases/tags/{tag}',
       {
-        owner: 'ferdium',
-        repo: 'ferdium-app',
+        owner: RELEASES_GITHUB_OWNER,
+        repo: RELEASES_GITHUB_REPO,
         tag: getFerdiumVersion(currentLocation, ferdiumVersion),
       },
     );

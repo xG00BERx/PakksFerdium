@@ -568,10 +568,15 @@ export const SPLIT_COLUMNS_MAX = 5;
 
 export const DEFAULT_LOADER_COLOR = '#FFFFFF';
 
-// This is a customized build (dashboard mode). Updating the app itself from
-// the official Ferdium releases would replace it with a build that has no
-// dashboard, so self-updates are off. Recipe updates still run.
-export const APP_SELF_UPDATE_ENABLED = false;
+// PakksFerdium updates itself only from its own GitHub Releases
+// (xG00BERx/PakksFerdium, set under `publish` in electron-builder.yml),
+// never from upstream Ferdium, so official releases can't replace it.
+// Set to false to turn app self-updates off entirely.
+export const APP_SELF_UPDATE_ENABLED = true;
+
+// Where release notes are read from (Settings > Release notes).
+export const RELEASES_GITHUB_OWNER = 'xG00BERx';
+export const RELEASES_GITHUB_REPO = 'PakksFerdium';
 
 export const DEFAULT_APP_SETTINGS = {
   autoLaunchOnStart: false,

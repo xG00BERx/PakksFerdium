@@ -2,8 +2,11 @@
 #
 # - Every push to a branch and every pull request builds both platforms and
 #   attaches the packages to the workflow run as artifacts.
-# - Pushing a tag that starts with "v" (for example v7.2.4-dashboard.1) also
-#   publishes a GitHub Release with the packages attached.
+# - Pushing a tag that starts with "v" (for example v7.2.4-pakks.1) also
+#   publishes a GitHub Release with the packages attached. The tag (minus the
+#   "v") becomes the app version, and installed copies (Windows installer,
+#   AppImage, .deb) offer that release as an update. Each new tag must be a
+#   higher version than the last, e.g. v7.2.4-pakks.2.
 # - "Run workflow" on the Actions tab builds on demand.
 
 name: PakksFerdium builds
@@ -38,11 +41,15 @@ jobs:
             files: |
               out/*.AppImage
               out/*.deb
+              out/latest-linux.yml
+              out/*.blockmap
           - name: windows
             os: windows-2022
             targets: --win nsis portable
             files: |
               out/*.exe
+              out/latest.yml
+              out/*.blockmap
     name: Build (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
     steps:
@@ -85,7 +92,12 @@ jobs:
 
       - name: Build packages
         shell: bash
-        run: pnpm build ${{ matrix.targets }} --publish never
+        run: |
+          VERSION_ARGS=""
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VERSION_ARGS="-c.extraMetadata.version=${GITHUB_REF_NAME#v}"
+          fi
+          pnpm build ${{ matrix.targets }} --publish never $VERSION_ARGS
 
       - name: Upload packages
         uses: actions/upload-artifact@v4
@@ -105,7 +117,10 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      # A normal (not pre-release) release is what installed apps update to.
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/*
           generate_release_notes: true
+          prerelease: false
+          make_latest: true
