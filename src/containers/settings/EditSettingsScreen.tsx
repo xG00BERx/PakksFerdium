@@ -295,6 +295,10 @@ const messages = defineMessages({
     id: 'settings.app.form.useCompactWorkspaceDrawer',
     defaultMessage: 'Use compact workspace drawer',
   },
+  showWorkspaceTabs: {
+    id: 'settings.app.form.showWorkspaceTabs',
+    defaultMessage: 'Show workspaces as tabs at the top of the window',
+  },
   hideAllServicesWorkspace: {
     id: 'settings.app.form.hideAllServicesWorkspace',
     defaultMessage: 'Hide "All services" workspace',
@@ -357,7 +361,8 @@ const messages = defineMessages({
   },
   keepAllWorkspacesLoaded: {
     id: 'settings.app.form.keepAllWorkspacesLoaded',
-    defaultMessage: 'Keep all workspaces loaded',
+    defaultMessage:
+      'Keep all workspaces running in the background (alerts from every workspace)',
   },
   downloadFolderPath: {
     id: 'settings.app.form.downloadFolderPath',
@@ -518,6 +523,7 @@ class EditSettingsScreen extends Component<
         settingsData.useCompactWorkspaceDrawer,
       ),
       hideAllServicesWorkspace: Boolean(settingsData.hideAllServicesWorkspace),
+      showWorkspaceTabs: Boolean(settingsData.showWorkspaceTabs),
       accentColor: settingsData.accentColor,
       progressbarAccentColor: settingsData.progressbarAccentColor,
       showMessageBadgeWhenMuted: Boolean(
@@ -1359,6 +1365,15 @@ class EditSettingsScreen extends Component<
             DEFAULT_APP_SETTINGS.useCompactWorkspaceDrawer,
           ),
           default: DEFAULT_APP_SETTINGS.useCompactWorkspaceDrawer,
+          type: 'checkbox',
+        },
+        showWorkspaceTabs: {
+          label: intl.formatMessage(messages.showWorkspaceTabs),
+          value: ifUndefined<boolean>(
+            settings.all.app.showWorkspaceTabs,
+            DEFAULT_APP_SETTINGS.showWorkspaceTabs,
+          ),
+          default: DEFAULT_APP_SETTINGS.showWorkspaceTabs,
           type: 'checkbox',
         },
         hideAllServicesWorkspace: {

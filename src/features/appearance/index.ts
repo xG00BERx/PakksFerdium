@@ -162,6 +162,10 @@ const generateAccentStyle = accentColorStr => {
     .tab-item.is-active {
       background: ${accentColor.lightness(90).hex()};
     }
+
+    :root {
+      --accent-color: ${accentColorStr};
+    }
   `;
 };
 

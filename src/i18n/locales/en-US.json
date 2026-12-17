@@ -321,7 +321,8 @@
   "settings.app.form.iconSize": "Service icon size",
   "settings.app.form.inactivityLock": "Lock after inactivity",
   "settings.app.form.isTwoFactorAutoCatcherEnabled": "Auto-catch two-factor codes from notifications (Ex.: android messages) and copy to clipboard",
-  "settings.app.form.keepAllWorkspacesLoaded": "Keep all workspaces loaded",
+  "settings.app.form.keepAllWorkspacesLoaded": "Keep all workspaces running in the background (alerts from every workspace)",
+  "settings.app.form.keepAllWorkspacesLoadedInfo": "When this is on, services in your other workspaces keep running, so their notifications still come through and their unread counts show on the workspace tabs. It uses more memory. When it is off, only the workspace you are looking at runs (plus any workspace set to \"Keep this workspace loaded\").",
   "settings.app.form.language": "Language",
   "settings.app.form.lockPassword": "Password",
   "settings.app.form.minimizeToSystemTray": "Minimize Ferdium to system tray",
@@ -346,6 +347,7 @@
   "settings.app.form.showDragArea": "Show draggable area on window",
   "settings.app.form.showMessagesBadgesWhenMuted": "Show unread message badge when notifications are disabled",
   "settings.app.form.showServiceName": "Display service name under the icon",
+  "settings.app.form.showWorkspaceTabs": "Show workspaces as tabs at the top of the window",
   "settings.app.form.sidebarServicesLocation": "Sidebar Services Icons Location",
   "settings.app.form.splitColumns": "Number of columns",
   "settings.app.form.splitMode": "Enable Split View Mode",
@@ -611,6 +613,9 @@
   "workspaceDrawer.item.services": "services",
   "workspaceDrawer.workspaceFeatureInfo": "<p>Ferdium Workspaces let you focus on what’s important right now. Set up different sets of services and easily switch between them at any time.</p><p>You decide which services you need when and where, so we can help you stay on top of your game - or easily switch off from work whenever you want.</p>",
   "workspaceDrawer.workspacesSettingsTooltip": "Edit workspaces settings",
+  "workspaceTabs.addWorkspace": "Add or edit workspaces",
+  "workspaceTabs.allServices": "All services",
+  "workspaceTabs.editHint": "Right-click to edit",
   "workspaces.switchingIndicator.allServices": "All services",
   "workspaces.switchingIndicator.switchingTo": "Switching to"
 }
