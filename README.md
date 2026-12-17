@@ -9,6 +9,54 @@
     </a>
 </p>
 
+# PakksFerdium
+
+**PakksFerdium is a fork of [Ferdium](https://github.com/ferdium/ferdium-app) that can show your services side by side as a dashboard.** Everything Ferdium does still works the same. This fork adds the features below. The rest of this README is upstream Ferdium's.
+
+## What's different from Ferdium
+
+### Dashboard mode
+See all your services at once, laid out however you like, instead of one tab at a time.
+
+- **Turn it on:** sidebar dashboard button, **View → Toggle Dashboard Mode**, or **Ctrl+Alt+D**.
+- **Move a tile:** drag its title bar. **Resize it:** drag any edge or corner. Tiles snap to a grid.
+- **Tile buttons:** reload, maximize/restore (double-clicking the title bar does the same), and hide. To bring back a hidden service, click it in the sidebar.
+- **View menu:** **Auto-arrange Dashboard** and **Show All Services on Dashboard**.
+- Your layout is saved and comes back after a restart. **Each workspace has its own layout.**
+
+### Workspace tabs
+Your workspaces show as tabs, so switching (say, Personal ↔ Work) takes one click.
+
+- **Windows:** the tabs sit in the title bar, between the menu and the window buttons.
+- **Linux / macOS:** they appear as a slim strip at the top of the window.
+- Right-click a tab to edit the workspace. **+** opens workspace settings.
+- A tab that isn't selected shows a red count of unread messages.
+- To turn the tabs off: **Settings → Show workspaces as tabs at the top of the window**.
+
+### Alerts from other workspaces
+**Settings → Keep all workspaces running in the background (alerts from every workspace).** This is off by default.
+
+- **On:** services in your other workspaces keep running, so their notifications still come through and their unread counts show on the tabs. This uses more memory.
+- **Off:** only the workspace you're looking at runs. You can still keep a single workspace running with its own **Keep this workspace loaded** option.
+
+### Updates come only from this fork
+PakksFerdium updates itself from [this repo's Releases](https://github.com/xG00BERx/PakksFerdium/releases), never from upstream Ferdium, so an official Ferdium update can't overwrite it. The Windows installer, AppImage and .deb update themselves. The portable .exe and the zip don't.
+
+## Download
+Get the latest version from **[Releases](https://github.com/xG00BERx/PakksFerdium/releases/latest)**:
+
+- **Windows:** `Ferdium-win-AutoSetup-…-x64.exe` is the installer (recommended). There's also a portable `.exe` with no install.
+- **Linux:** the `.AppImage` (make it executable and run it) or the `.deb` (`sudo apt install ./Ferdium-linux-…-amd64.deb`).
+
+Your existing Ferdium settings and services carry over.
+
+## How releases work (for maintaining this fork)
+1. **Upstream fixes:** pull in new Ferdium changes with GitHub's **Sync fork** button on `develop`.
+2. **Changes:** go to `develop` through pull requests. Every push and PR builds Linux and Windows packages, which you can download from the Actions run.
+3. **Publish a release:** **Actions → Release → Run workflow**. It picks the next version (`v<Ferdium version>-pakks.<n>`, e.g. `v7.2.4-pakks.1`), builds everything, then creates the tag and the GitHub Release with the downloads attached. Installed copies pick it up as an update.
+
+---
+
 # Ferdium
 
 [![Builds](https://github.com/ferdium/ferdium-app/actions/workflows/builds.yml/badge.svg)](https://github.com/ferdium/ferdium-app/actions/workflows/builds.yml)
