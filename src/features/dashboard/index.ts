@@ -1,6 +1,7 @@
 import { toJS } from 'mobx';
 import type { Actions } from '../../actions/lib/actions';
 import type Service from '../../models/Service';
+import { workspaceStore } from '../workspaces';
 import {
   type DashboardLayout,
   type DashboardRect,
@@ -21,9 +22,28 @@ type Stores = SettingsLike & { services: { allDisplayed: Service[] } };
 export const isDashboardModeActive = (stores: SettingsLike) =>
   Boolean(stores.settings.app.dashboardMode);
 
-/** The stored layout, with anything malformed dropped. */
+const ALL_SERVICES_KEY = '__all__';
+
+/** Each workspace (and "All services") keeps its own layout. */
+export const currentLayoutKey = (): string =>
+  workspaceStore.activeWorkspace?.id ?? ALL_SERVICES_KEY;
+
+function getAllLayouts(stores: SettingsLike): Record<string, unknown> {
+  const layouts = toJS(stores.settings.app.dashboardLayouts);
+  return layouts && typeof layouts === 'object' ? layouts : {};
+}
+
+/** The stored layout for the active workspace, minus anything malformed. */
 export function getStoredLayout(stores: SettingsLike): DashboardLayout {
-  const raw = toJS(stores.settings.app.dashboardLayout) || {};
+  const key = currentLayoutKey();
+  const all = getAllLayouts(stores);
+  // Layouts saved before per-workspace layouts existed belong to "All services".
+  const raw =
+    (all[key] as Record<string, unknown> | undefined) ??
+    (key === ALL_SERVICES_KEY
+      ? toJS(stores.settings.app.dashboardLayout)
+      : {}) ??
+    {};
   const layout: DashboardLayout = {};
   for (const [id, value] of Object.entries(raw)) {
     const tile = sanitizeTile(value);
@@ -77,10 +97,19 @@ export function getTileRect(
   return getEffectiveLayout(stores)[serviceId] ?? null;
 }
 
-function saveLayout(actions: Actions, layout: DashboardLayout) {
+function saveLayout(
+  stores: SettingsLike,
+  actions: Actions,
+  layout: DashboardLayout,
+) {
   actions.settings.update({
     type: 'app',
-    data: { dashboardLayout: layout },
+    data: {
+      dashboardLayouts: {
+        ...getAllLayouts(stores),
+        [currentLayoutKey()]: layout,
+      },
+    },
   });
 }
 
@@ -103,7 +132,7 @@ export function saveTile(
     }
   }
   next[serviceId] = { ...current, ...patch };
-  saveLayout(actions, next);
+  saveLayout(stores, actions, next);
 }
 
 export function hideTile(stores: Stores, actions: Actions, serviceId: string) {
@@ -134,7 +163,7 @@ export function autoArrangeDashboard(stores: Stores, actions: Actions) {
     .filter(service => !stored[service.id]?.hidden)
     .map(service => service.id);
   dashboardUIState.clearMaximized();
-  saveLayout(actions, { ...stored, ...autoArrange(shownIds) });
+  saveLayout(stores, actions, { ...stored, ...autoArrange(shownIds) });
 }
 
 /** Show every service on the active workspace again, then re-tile. */
@@ -147,7 +176,7 @@ export function showAllTiles(stores: Stores, actions: Actions) {
     }
   }
   dashboardUIState.clearMaximized();
-  saveLayout(actions, { ...stored, ...autoArrange(ids) });
+  saveLayout(stores, actions, { ...stored, ...autoArrange(ids) });
 }
 
 export function setDashboardMode(actions: Actions, enabled: boolean) {

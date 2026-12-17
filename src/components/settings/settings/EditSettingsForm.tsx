@@ -982,6 +982,7 @@ class EditSettingsForm extends Component<IProps, IState> {
 
                 <Toggle {...form.$('useCompactWorkspaceDrawer').bind()} />
 
+                <Toggle {...form.$('showWorkspaceTabs').bind()} />
                 <Toggle {...form.$('hideAllServicesWorkspace').bind()} />
               </div>
             )}

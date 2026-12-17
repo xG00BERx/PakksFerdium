@@ -1,0 +1,148 @@
+@use './config.scss' as *;
+
+// Browser-style workspace tabs (in the Windows title bar, or as a strip above
+// the services on Linux and macOS).
+.workspace-tabs {
+  align-items: flex-end;
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  overflow: hidden;
+
+  .workspace-tabs__tab {
+    -webkit-app-region: no-drag;
+    align-items: center;
+    border-radius: 6px 6px 0 0;
+    color: $theme-gray;
+    cursor: pointer;
+    display: flex;
+    flex: 0 1 auto;
+    font-size: 12px;
+    gap: 6px;
+    max-width: 180px;
+    min-width: 0;
+    padding: 0 12px;
+    position: relative;
+    transition:
+      background 0.12s,
+      color 0.12s;
+
+    &:hover {
+      background: rgba(0, 0, 0, 0.05);
+      color: $theme-gray-dark;
+    }
+
+    &.is-active {
+      background: $theme-gray-lighter;
+      color: $theme-gray-dark;
+      font-weight: 600;
+
+      &::after {
+        background: var(--accent-color, #{$theme-brand-primary});
+        bottom: 0;
+        content: '';
+        height: 2px;
+        left: 8px;
+        position: absolute;
+        right: 8px;
+      }
+    }
+  }
+
+  .workspace-tabs__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .workspace-tabs__badge {
+    background: $theme-brand-danger;
+    border-radius: 8px;
+    color: #fff;
+    flex: 0 0 auto;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 15px;
+    min-width: 15px;
+    padding: 0 4px;
+    text-align: center;
+  }
+
+  .workspace-tabs__add {
+    -webkit-app-region: no-drag;
+    align-items: center;
+    align-self: center;
+    border-radius: 4px;
+    color: $theme-gray;
+    cursor: pointer;
+    display: flex;
+    flex: 0 0 auto;
+    height: 22px;
+    justify-content: center;
+    margin-left: 2px;
+    opacity: 0.7;
+    width: 22px;
+
+    &:hover {
+      background: rgba(0, 0, 0, 0.06);
+      opacity: 1;
+    }
+  }
+
+  // Inside the Windows title bar: fill the gap between the menu and the
+  // window buttons. Empty space keeps dragging the window.
+  &--titlebar {
+    align-self: stretch;
+    flex: 1 1 auto;
+    height: 100% !important;
+    margin-left: 12px;
+    padding-top: 3px;
+
+    .workspace-tabs__tab {
+      height: 100%;
+    }
+  }
+
+  // Linux / macOS: a slim strip at the top of the services area.
+  &--strip {
+    background: $theme-gray-lightest;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    flex: 0 0 auto;
+    height: 30px;
+    padding: 0 8px;
+    padding-top: 4px;
+
+    .workspace-tabs__tab {
+      height: 100%;
+    }
+  }
+}
+
+.theme__dark .workspace-tabs {
+  .workspace-tabs__tab {
+    color: $dark-theme-gray-lighter;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: $dark-theme-gray-lightest;
+    }
+
+    &.is-active {
+      background: $dark-theme-gray-dark;
+      color: $dark-theme-gray-lightest;
+    }
+  }
+
+  .workspace-tabs__add {
+    color: $dark-theme-gray-lighter;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+  }
+
+  &--strip {
+    background: $dark-theme-gray-darker;
+    border-bottom-color: rgba(255, 255, 255, 0.06);
+  }
+}

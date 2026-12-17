@@ -346,6 +346,7 @@
   "settings.app.form.showDragArea": "Show draggable area on window",
   "settings.app.form.showMessagesBadgesWhenMuted": "Show unread message badge when notifications are disabled",
   "settings.app.form.showServiceName": "Display service name under the icon",
+  "settings.app.form.showWorkspaceTabs": "Show workspaces as tabs at the top of the window",
   "settings.app.form.sidebarServicesLocation": "Sidebar Services Icons Location",
   "settings.app.form.splitColumns": "Number of columns",
   "settings.app.form.splitMode": "Enable Split View Mode",
@@ -611,6 +612,9 @@
   "workspaceDrawer.item.services": "services",
   "workspaceDrawer.workspaceFeatureInfo": "<p>Ferdium Workspaces let you focus on what’s important right now. Set up different sets of services and easily switch between them at any time.</p><p>You decide which services you need when and where, so we can help you stay on top of your game - or easily switch off from work whenever you want.</p>",
   "workspaceDrawer.workspacesSettingsTooltip": "Edit workspaces settings",
+  "workspaceTabs.addWorkspace": "Add or edit workspaces",
+  "workspaceTabs.allServices": "All services",
+  "workspaceTabs.editHint": "Right-click to edit",
   "workspaces.switchingIndicator.allServices": "All services",
   "workspaces.switchingIndicator.switchingTo": "Switching to"
 }

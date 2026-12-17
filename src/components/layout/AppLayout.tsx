@@ -22,6 +22,7 @@ import ErrorBoundary from '../util/ErrorBoundary';
 import { isMac, isSnap, isWindows } from '../../environment';
 import Todos from '../../features/todos/containers/TodosScreen';
 import WorkspaceSwitchingIndicator from '../../features/workspaces/components/WorkspaceSwitchingIndicator';
+import WorkspaceTabs from '../../features/workspaces/components/WorkspaceTabs';
 import AppUpdateInfoBar from '../AppUpdateInfoBar';
 import Icon from '../ui/icon';
 
@@ -66,6 +67,12 @@ const styles = () => ({
     top: 0,
   },
 });
+
+// The title bar renders its children between the menu and the window
+// buttons, but its typings don't declare them.
+const TitleBarWithTabs = TitleBar as React.FC<
+  PropsWithChildren<React.ComponentProps<typeof TitleBar>>
+>;
 
 const toggleFullScreen = () => {
   ipcRenderer.send('window.toolbar-double-clicked');
@@ -127,8 +134,12 @@ class AppLayout extends Component<PropsWithChildren<IProps>, IState> {
 
     const { intl } = this.props;
 
-    const { locked, automaticUpdates, useCompactWorkspaceDrawer } =
-      settings.app;
+    const {
+      locked,
+      automaticUpdates,
+      useCompactWorkspaceDrawer,
+      showWorkspaceTabs,
+    } = settings.app;
     if (locked) {
       return <LockedScreen />;
     }
@@ -141,10 +152,12 @@ class AppLayout extends Component<PropsWithChildren<IProps>, IState> {
             className={`app ${useCompactWorkspaceDrawer ? 'app--compact-workspace' : ''}`}
           >
             {isWindows && !isFullScreen && (
-              <TitleBar
+              <TitleBarWithTabs
                 menu={window['ferdium'].menu.template}
                 icon="assets/images/logo.svg"
-              />
+              >
+                {showWorkspaceTabs && <WorkspaceTabs variant="titlebar" />}
+              </TitleBarWithTabs>
             )}
             {isMac && !isFullScreen && (
               <span
@@ -156,6 +169,9 @@ class AppLayout extends Component<PropsWithChildren<IProps>, IState> {
               {workspacesDrawer}
               {sidebar}
               <div className="app__service">
+                {showWorkspaceTabs && !(isWindows && !isFullScreen) && (
+                  <WorkspaceTabs variant="strip" />
+                )}
                 <WorkspaceSwitchingIndicator />
                 {!areRequiredRequestsSuccessful &&
                   showRequiredRequestsError && (
