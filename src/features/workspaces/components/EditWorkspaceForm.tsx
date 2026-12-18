@@ -46,7 +46,7 @@ const messages = defineMessages({
   keepLoadedInfo: {
     id: 'settings.workspace.form.keepLoadedInfo',
     defaultMessage:
-      '*You can also flip this with the bell on the workspace tab.',
+      '*You can also flip this by right-clicking the workspace tab.',
   },
   servicesInWorkspaceHeadline: {
     id: 'settings.workspace.form.servicesInWorkspaceHeadline',

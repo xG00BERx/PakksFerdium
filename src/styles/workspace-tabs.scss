@@ -55,35 +55,15 @@
     white-space: nowrap;
   }
 
-  // Per-tab "run in the background" bell. Dim when the workspace sleeps.
-  .workspace-tabs__bg {
-    align-items: center;
-    border-radius: 3px;
-    display: flex;
+  // Small passive dot: this workspace runs in the background (alerts on).
+  // Toggled from the tab's right-click menu, never by clicking the tab.
+  .workspace-tabs__bg-dot {
+    background: var(--accent-color, #{$theme-brand-primary});
+    border-radius: 50%;
     flex: 0 0 auto;
-    height: 16px;
-    justify-content: center;
-    margin-left: -6px;
-    opacity: 0.35;
-    width: 16px;
-
-    &:hover {
-      background: rgba(0, 0, 0, 0.08);
-      opacity: 0.8;
-    }
-
-    &.is-on {
-      color: var(--accent-color, #{$theme-brand-primary});
-      opacity: 1;
-    }
-
-    &.is-locked {
-      cursor: default;
-
-      &:hover {
-        background: transparent;
-      }
-    }
+    height: 6px;
+    margin-left: -4px;
+    width: 6px;
   }
 
   .workspace-tabs__badge {
