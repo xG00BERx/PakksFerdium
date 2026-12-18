@@ -38,11 +38,6 @@ const messages = defineMessages({
     defaultMessage:
       'Sleeps while you are on another tab: no alerts from it. Click to keep it running in the background.',
   },
-  backgroundForcedOn: {
-    id: 'workspaceTabs.backgroundForcedOn',
-    defaultMessage:
-      'Runs in the background because "Keep all workspaces running in the background" is on in Settings.',
-  },
 });
 
 interface IProps extends WrappedComponentProps {
@@ -152,16 +147,8 @@ class WorkspaceTabs extends Component<IProps> {
     );
   }
 
-  backgroundToggle(workspace: Workspace, keepAll: boolean) {
+  backgroundToggle(workspace: Workspace) {
     const { intl } = this.props;
-    if (keepAll) {
-      return {
-        on: true,
-        locked: true,
-        title: intl.formatMessage(messages.backgroundForcedOn),
-        onToggle: () => {},
-      };
-    }
     const on = workspace.services.includes(KEEP_WS_LOADED_USID);
     return {
       on,
@@ -188,7 +175,6 @@ class WorkspaceTabs extends Component<IProps> {
       : activeWorkspace;
     const editHint = intl.formatMessage(messages.editHint);
     const loaded = new Set<Service>(stores.services.allDisplayedUnordered);
-    const keepAll = Boolean(workspaceStore.settings.keepAllWorkspacesLoaded);
 
     return (
       <div
@@ -223,7 +209,7 @@ class WorkspaceTabs extends Component<IProps> {
               }
             },
             onEdit: () => workspaceActions.edit({ workspace }),
-            background: this.backgroundToggle(workspace, keepAll),
+            background: this.backgroundToggle(workspace),
           }),
         )}
         <button

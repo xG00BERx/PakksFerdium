@@ -283,11 +283,6 @@ const messages = defineMessages({
     id: 'settings.app.currentVersion',
     defaultMessage: 'Current version:',
   },
-  keepAllWorkspacesLoadedInfo: {
-    id: 'settings.app.form.keepAllWorkspacesLoadedInfo',
-    defaultMessage:
-      'When this is on, services in your other workspaces keep running, so their notifications still come through and their unread counts show on the workspace tabs. It uses more memory. When it is off, only the workspace you are looking at runs, plus any workspace whose tab bell is on. Leave this off and use the bells to pick just the tabs you need alerts from.',
-  },
   appRestartRequired: {
     id: 'settings.app.restartRequired',
     defaultMessage: 'Changes require restart',
@@ -699,21 +694,6 @@ class EditSettingsForm extends Component<IProps, IState> {
                     )}
                   </>
                 )}
-
-                <Toggle {...form.$('keepAllWorkspacesLoaded').bind()} />
-                <p
-                  className="settings__message"
-                  style={{
-                    borderTop: 0,
-                    marginTop: 0,
-                    paddingTop: 0,
-                    marginBottom: '2rem',
-                  }}
-                >
-                  <span>
-                    {intl.formatMessage(messages.keepAllWorkspacesLoadedInfo)}
-                  </span>
-                </p>
 
                 {isTodosActivated && <Hr />}
                 <Toggle {...form.$('enableTodos').bind()} />

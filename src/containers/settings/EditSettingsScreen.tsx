@@ -359,11 +359,6 @@ const messages = defineMessages({
     id: 'settings.app.form.enableTodos',
     defaultMessage: 'Enable Ferdium Todos',
   },
-  keepAllWorkspacesLoaded: {
-    id: 'settings.app.form.keepAllWorkspacesLoaded',
-    defaultMessage:
-      'Keep all workspaces running in the background (alerts from every workspace)',
-  },
   downloadFolderPath: {
     id: 'settings.app.form.downloadFolderPath',
     defaultMessage:
@@ -418,14 +413,8 @@ class EditSettingsScreen extends Component<
 
   onSubmit(settingsData) {
     const { intl } = this.props;
-    const { todos, workspaces } = this.props.stores;
-    const {
-      app,
-      settings,
-      user,
-      todos: todosActions,
-      workspaces: workspaceActions,
-    } = this.props.actions;
+    const { todos } = this.props.stores;
+    const { app, settings, user, todos: todosActions } = this.props.actions;
 
     const useOriginalPassword = settingsData.lockedPassword === '';
 
@@ -603,14 +592,6 @@ class EditSettingsScreen extends Component<
       },
     });
 
-    const { keepAllWorkspacesLoaded } = workspaces.settings;
-    if (
-      Boolean(keepAllWorkspacesLoaded) !==
-      Boolean(settingsData.keepAllWorkspacesLoaded)
-    ) {
-      workspaceActions.toggleKeepAllWorkspacesLoadedSetting();
-    }
-
     if (todos.isFeatureActive) {
       const { isFeatureEnabledByUser } = todos.settings;
       if (
@@ -626,7 +607,7 @@ class EditSettingsScreen extends Component<
   }
 
   prepareForm() {
-    const { app, settings, user, todos, workspaces } = this.props.stores;
+    const { app, settings, user, todos } = this.props.stores;
     const { intl } = this.props;
     const { lockedPassword } = this.state;
 
@@ -1488,18 +1469,6 @@ class EditSettingsScreen extends Component<
         sort: false,
       });
       config.fields.translatorLanguage.options = translatorGoogleLanguages;
-    }
-
-    if (workspaces.isFeatureActive) {
-      config.fields.keepAllWorkspacesLoaded = {
-        label: intl.formatMessage(messages.keepAllWorkspacesLoaded),
-        value: ifUndefined<boolean>(
-          workspaces.settings.keepAllWorkspacesLoaded,
-          DEFAULT_APP_SETTINGS.keepAllWorkspacesLoaded,
-        ),
-        default: DEFAULT_APP_SETTINGS.keepAllWorkspacesLoaded,
-        type: 'checkbox',
-      };
     }
 
     if (todos.isFeatureActive) {
