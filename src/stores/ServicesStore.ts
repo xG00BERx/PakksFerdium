@@ -399,42 +399,39 @@ export default class ServicesStore extends TypedStore {
   // This is just used to avoid unnecessary rerendering of resource-heavy webviews
   @computed get allDisplayedUnordered() {
     const { showDisabledServices } = this.stores.settings.app;
-    const { keepAllWorkspacesLoaded } = this.stores.workspaces.settings;
     const services = this.allServicesRequest.execute().result || [];
     const filteredServices = showDisabledServices
       ? services
       : services.filter(service => service.isEnabled);
 
+    // PakksFerdium: the global "keep all workspaces loaded" switch is gone
+    // (and an old stored value is ignored). Only the current workspace runs,
+    // plus any workspace whose tab bell is on.
     let displayedServices;
-    if (keepAllWorkspacesLoaded) {
-      // Keep all enabled services loaded
-      displayedServices = filteredServices;
-    } else {
-      // Keep all services in current workspace loaded
-      displayedServices =
-        workspaceStore.filterServicesByActiveWorkspace(filteredServices);
+    // Keep all services in current workspace loaded
+    displayedServices =
+      workspaceStore.filterServicesByActiveWorkspace(filteredServices);
 
-      // Keep all services active in workspaces that should be kept loaded
-      for (const workspace of this.stores.workspaces.workspaces) {
-        // Check if workspace needs to be kept loaded
-        if (workspace.services.includes(KEEP_WS_LOADED_USID)) {
-          // Get services for workspace
-          const serviceIDs = new Set(
-            workspace.services.filter(i => i !== KEEP_WS_LOADED_USID),
-          );
-          const wsServices = filteredServices.filter(service =>
-            serviceIDs.has(service.id),
-          );
+    // Keep all services active in workspaces that should be kept loaded
+    for (const workspace of this.stores.workspaces.workspaces) {
+      // Check if workspace needs to be kept loaded
+      if (workspace.services.includes(KEEP_WS_LOADED_USID)) {
+        // Get services for workspace
+        const serviceIDs = new Set(
+          workspace.services.filter(i => i !== KEEP_WS_LOADED_USID),
+        );
+        const wsServices = filteredServices.filter(service =>
+          serviceIDs.has(service.id),
+        );
 
-          displayedServices = [...displayedServices, ...wsServices];
-        }
+        displayedServices = [...displayedServices, ...wsServices];
       }
-
-      // Make sure every service is in the list only once
-      displayedServices = displayedServices.filter(
-        (v, i, a) => a.indexOf(v) === i,
-      );
     }
+
+    // Make sure every service is in the list only once
+    displayedServices = displayedServices.filter(
+      (v, i, a) => a.indexOf(v) === i,
+    );
 
     return displayedServices;
   }

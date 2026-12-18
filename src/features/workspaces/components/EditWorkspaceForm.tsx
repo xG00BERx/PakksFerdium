@@ -46,7 +46,7 @@ const messages = defineMessages({
   keepLoadedInfo: {
     id: 'settings.workspace.form.keepLoadedInfo',
     defaultMessage:
-      '*You can also flip this with the bell on the workspace tab. The global "Keep all workspaces running in the background" setting overrides it.',
+      '*You can also flip this with the bell on the workspace tab.',
   },
   servicesInWorkspaceHeadline: {
     id: 'settings.workspace.form.servicesInWorkspaceHeadline',
