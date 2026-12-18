@@ -1,4 +1,4 @@
-import { mdiPlus } from '@mdi/js';
+import { mdiBell, mdiBellOff, mdiPlus } from '@mdi/js';
 import classnames from 'classnames';
 import { inject, observer } from 'mobx-react';
 import { Component, type ReactElement } from 'react';
@@ -8,6 +8,7 @@ import {
   injectIntl,
 } from 'react-intl';
 import Icon from '../../../components/ui/icon';
+import { KEEP_WS_LOADED_USID } from '../../../config';
 import type Service from '../../../models/Service';
 import type { RealStores } from '../../../stores';
 import workspaceActions from '../actions';
@@ -27,6 +28,21 @@ const messages = defineMessages({
     id: 'workspaceTabs.editHint',
     defaultMessage: 'Right-click to edit',
   },
+  backgroundOn: {
+    id: 'workspaceTabs.backgroundOn',
+    defaultMessage:
+      'Runs in the background: alerts and unread counts come through while you are on another tab. Click to stop.',
+  },
+  backgroundOff: {
+    id: 'workspaceTabs.backgroundOff',
+    defaultMessage:
+      'Sleeps while you are on another tab: no alerts from it. Click to keep it running in the background.',
+  },
+  backgroundForcedOn: {
+    id: 'workspaceTabs.backgroundForcedOn',
+    defaultMessage:
+      'Runs in the background because "Keep all workspaces running in the background" is on in Settings.',
+  },
 });
 
 interface IProps extends WrappedComponentProps {
@@ -37,8 +53,8 @@ interface IProps extends WrappedComponentProps {
 
 /**
  * Unread messages across the given services. Only services that are running
- * count: a workspace that isn't kept loaded has no live counts (turn on
- * "Keep all workspaces running in the background" for those).
+ * count: a workspace that sleeps in the background has no live counts (click
+ * the bell on its tab to keep it running).
  */
 const unreadCount = (services: Service[], loaded: Set<Service>): number =>
   services
@@ -61,6 +77,7 @@ class WorkspaceTabs extends Component<IProps> {
     onClick,
     onEdit,
     title,
+    background,
   }: {
     key: string;
     label: string;
@@ -69,6 +86,13 @@ class WorkspaceTabs extends Component<IProps> {
     onClick: () => void;
     onEdit?: () => void;
     title?: string;
+    /** The per-tab "run in the background" bell. */
+    background?: {
+      on: boolean;
+      locked: boolean;
+      title: string;
+      onToggle: () => void;
+    };
   }): ReactElement {
     return (
       <button
@@ -88,6 +112,36 @@ class WorkspaceTabs extends Component<IProps> {
             : undefined
         }
       >
+        {background && (
+          <span
+            role="switch"
+            aria-checked={background.on}
+            aria-disabled={background.locked}
+            tabIndex={-1}
+            title={background.title}
+            className={classnames('workspace-tabs__bg', {
+              'is-on': background.on,
+              'is-locked': background.locked,
+            })}
+            onClick={event => {
+              event.stopPropagation();
+              if (!background.locked) {
+                background.onToggle();
+              }
+            }}
+            onKeyDown={event => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                event.stopPropagation();
+                if (!background.locked) {
+                  background.onToggle();
+                }
+              }
+            }}
+          >
+            <Icon icon={background.on ? mdiBell : mdiBellOff} size={0.55} />
+          </span>
+        )}
         <span className="workspace-tabs__label">{label}</span>
         {unread > 0 && !isActive && (
           <span className="workspace-tabs__badge">
@@ -96,6 +150,27 @@ class WorkspaceTabs extends Component<IProps> {
         )}
       </button>
     );
+  }
+
+  backgroundToggle(workspace: Workspace, keepAll: boolean) {
+    const { intl } = this.props;
+    if (keepAll) {
+      return {
+        on: true,
+        locked: true,
+        title: intl.formatMessage(messages.backgroundForcedOn),
+        onToggle: () => {},
+      };
+    }
+    const on = workspace.services.includes(KEEP_WS_LOADED_USID);
+    return {
+      on,
+      locked: false,
+      title: intl.formatMessage(
+        on ? messages.backgroundOn : messages.backgroundOff,
+      ),
+      onToggle: () => workspaceActions.toggleKeepLoaded({ workspace }),
+    };
   }
 
   render(): ReactElement | null {
@@ -113,6 +188,7 @@ class WorkspaceTabs extends Component<IProps> {
       : activeWorkspace;
     const editHint = intl.formatMessage(messages.editHint);
     const loaded = new Set<Service>(stores.services.allDisplayedUnordered);
+    const keepAll = Boolean(workspaceStore.settings.keepAllWorkspacesLoaded);
 
     return (
       <div
@@ -147,6 +223,7 @@ class WorkspaceTabs extends Component<IProps> {
               }
             },
             onEdit: () => workspaceActions.edit({ workspace }),
+            background: this.backgroundToggle(workspace, keepAll),
           }),
         )}
         <button

@@ -40,12 +40,13 @@ const messages = defineMessages({
   },
   keepLoaded: {
     id: 'settings.workspace.form.keepLoaded',
-    defaultMessage: 'Keep this workspace loaded*',
+    defaultMessage:
+      'Keep this workspace running in the background (alerts while you are on another tab)*',
   },
   keepLoadedInfo: {
     id: 'settings.workspace.form.keepLoadedInfo',
     defaultMessage:
-      '*This option will be overwritten by the global "Keep all workspaces loaded" option.',
+      '*You can also flip this with the bell on the workspace tab. The global "Keep all workspaces running in the background" setting overrides it.',
   },
   servicesInWorkspaceHeadline: {
     id: 'settings.workspace.form.servicesInWorkspaceHeadline',

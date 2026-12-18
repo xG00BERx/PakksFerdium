@@ -286,7 +286,7 @@ const messages = defineMessages({
   keepAllWorkspacesLoadedInfo: {
     id: 'settings.app.form.keepAllWorkspacesLoadedInfo',
     defaultMessage:
-      'When this is on, services in your other workspaces keep running, so their notifications still come through and their unread counts show on the workspace tabs. It uses more memory. When it is off, only the workspace you are looking at runs (plus any workspace set to "Keep this workspace loaded").',
+      'When this is on, services in your other workspaces keep running, so their notifications still come through and their unread counts show on the workspace tabs. It uses more memory. When it is off, only the workspace you are looking at runs, plus any workspace whose tab bell is on. Leave this off and use the bells to pick just the tabs you need alerts from.',
   },
   appRestartRequired: {
     id: 'settings.app.restartRequired',
