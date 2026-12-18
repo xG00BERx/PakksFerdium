@@ -375,6 +375,7 @@ interface WorkspacesStore extends TypedStore {
   _setActiveServiceOnWorkspaceSwitchReaction: () => void;
   _setWorkspaceBeingEditedReaction: () => void;
   _toggleKeepAllWorkspacesLoadedSetting: () => void;
+  _toggleKeepLoaded: (workspaceArg: { workspace: any }) => Promise<void>;
   _updateSettings: () => void;
   _wasDrawerOpenBeforeSettingsRoute: null;
 }

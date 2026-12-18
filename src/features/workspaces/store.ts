@@ -113,6 +113,7 @@ export default class WorkspacesStore extends FeatureStore {
         workspaceActions.toggleKeepAllWorkspacesLoadedSetting,
         this._toggleKeepAllWorkspacesLoadedSetting,
       ],
+      [workspaceActions.toggleKeepLoaded, this._toggleKeepLoaded],
     ]);
     this._registerActions(this._allActions);
 
@@ -323,6 +324,31 @@ export default class WorkspacesStore extends FeatureStore {
     this._updateSettings({
       keepAllWorkspacesLoaded: !this.settings.keepAllWorkspacesLoaded,
     });
+  };
+
+  /**
+   * Flip one workspace's "keep running in the background" flag straight from
+   * its tab, without opening the workspace settings.
+   */
+  @action _toggleKeepLoaded = async ({ workspace }) => {
+    const localWorkspace = this._getWorkspaceById(workspace.id);
+    if (!localWorkspace) return;
+    const previous = [...localWorkspace.services];
+    const services = previous.includes(KEEP_WS_LOADED_USID)
+      ? previous.filter(id => id !== KEEP_WS_LOADED_USID)
+      : [...previous, KEEP_WS_LOADED_USID];
+    // Update the tab right away; roll back if saving fails.
+    localWorkspace.services.replace(services);
+    try {
+      await updateWorkspaceRequest.execute({
+        id: localWorkspace.id,
+        name: localWorkspace.name,
+        services,
+      }).promise;
+    } catch (error) {
+      debug('toggleKeepLoaded failed', error);
+      localWorkspace.services.replace(previous);
+    }
   };
 
   // Reactions

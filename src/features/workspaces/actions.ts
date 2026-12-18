@@ -14,6 +14,7 @@ interface WorkspaceActions {
   delete: (workspaceArg: WorkspaceArg) => void;
   update: (workspaceArg: WorkspaceArg) => void;
   toggleKeepAllWorkspacesLoadedSetting: () => void;
+  toggleKeepLoaded: (workspaceArg: WorkspaceArg) => void;
 }
 
 export default createActionsFromDefinitions<WorkspaceActions>(
@@ -37,6 +38,9 @@ export default createActionsFromDefinitions<WorkspaceActions>(
     toggleWorkspaceDrawer: {},
     openWorkspaceSettings: {},
     toggleKeepAllWorkspacesLoadedSetting: {},
+    toggleKeepLoaded: {
+      workspace: PropTypes.instanceOf(Workspace).isRequired,
+    },
   },
   PropTypes.checkPropTypes,
 );
