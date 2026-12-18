@@ -406,7 +406,7 @@ export default class ServicesStore extends TypedStore {
 
     // PakksFerdium: the global "keep all workspaces loaded" switch is gone
     // (and an old stored value is ignored). Only the current workspace runs,
-    // plus any workspace whose tab bell is on.
+    // plus any workspace set to "Run in background" (tab right-click menu).
     let displayedServices;
     // Keep all services in current workspace loaded
     displayedServices =

@@ -1,4 +1,5 @@
-import { mdiBell, mdiBellOff, mdiPlus } from '@mdi/js';
+import { Menu } from '@electron/remote';
+import { mdiPlus } from '@mdi/js';
 import classnames from 'classnames';
 import { inject, observer } from 'mobx-react';
 import { Component, type ReactElement } from 'react';
@@ -26,17 +27,23 @@ const messages = defineMessages({
   },
   editHint: {
     id: 'workspaceTabs.editHint',
-    defaultMessage: 'Right-click to edit',
+    defaultMessage: 'Right-click for options',
   },
-  backgroundOn: {
-    id: 'workspaceTabs.backgroundOn',
-    defaultMessage:
-      'Runs in the background: alerts and unread counts come through while you are on another tab. Click to stop.',
+  runsInBackground: {
+    id: 'workspaceTabs.runsInBackground',
+    defaultMessage: 'Runs in the background (alerts on)',
   },
-  backgroundOff: {
-    id: 'workspaceTabs.backgroundOff',
-    defaultMessage:
-      'Sleeps while you are on another tab: no alerts from it. Click to keep it running in the background.',
+  sleepsInBackground: {
+    id: 'workspaceTabs.sleepsInBackground',
+    defaultMessage: 'Sleeps when not open (no alerts)',
+  },
+  menuRunInBackground: {
+    id: 'workspaceTabs.menuRunInBackground',
+    defaultMessage: 'Run in background (get alerts from this tab)',
+  },
+  menuEdit: {
+    id: 'workspaceTabs.menuEdit',
+    defaultMessage: 'Edit workspace',
   },
 });
 
@@ -48,8 +55,8 @@ interface IProps extends WrappedComponentProps {
 
 /**
  * Unread messages across the given services. Only services that are running
- * count: a workspace that sleeps in the background has no live counts (click
- * the bell on its tab to keep it running).
+ * count: a workspace that sleeps in the background has no live counts
+ * (right-click its tab and tick "Run in background" to keep it running).
  */
 const unreadCount = (services: Service[], loaded: Set<Service>): number =>
   services
@@ -70,7 +77,7 @@ class WorkspaceTabs extends Component<IProps> {
     isActive,
     unread,
     onClick,
-    onEdit,
+    onMenu,
     title,
     background,
   }: {
@@ -79,15 +86,10 @@ class WorkspaceTabs extends Component<IProps> {
     isActive: boolean;
     unread: number;
     onClick: () => void;
-    onEdit?: () => void;
+    onMenu?: () => void;
     title?: string;
-    /** The per-tab "run in the background" bell. */
-    background?: {
-      on: boolean;
-      locked: boolean;
-      title: string;
-      onToggle: () => void;
-    };
+    /** Show the small "runs in background" dot (not clickable). */
+    background?: boolean;
   }): ReactElement {
     return (
       <button
@@ -99,43 +101,16 @@ class WorkspaceTabs extends Component<IProps> {
         className={classnames('workspace-tabs__tab', { 'is-active': isActive })}
         onClick={onClick}
         onContextMenu={
-          onEdit
+          onMenu
             ? event => {
                 event.preventDefault();
-                onEdit();
+                onMenu();
               }
             : undefined
         }
       >
         {background && (
-          <span
-            role="switch"
-            aria-checked={background.on}
-            aria-disabled={background.locked}
-            tabIndex={-1}
-            title={background.title}
-            className={classnames('workspace-tabs__bg', {
-              'is-on': background.on,
-              'is-locked': background.locked,
-            })}
-            onClick={event => {
-              event.stopPropagation();
-              if (!background.locked) {
-                background.onToggle();
-              }
-            }}
-            onKeyDown={event => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                event.stopPropagation();
-                if (!background.locked) {
-                  background.onToggle();
-                }
-              }
-            }}
-          >
-            <Icon icon={background.on ? mdiBell : mdiBellOff} size={0.55} />
-          </span>
+          <span className="workspace-tabs__bg-dot" aria-hidden="true" />
         )}
         <span className="workspace-tabs__label">{label}</span>
         {unread > 0 && !isActive && (
@@ -147,17 +122,23 @@ class WorkspaceTabs extends Component<IProps> {
     );
   }
 
-  backgroundToggle(workspace: Workspace) {
+  /** Right-click menu: run-in-background checkbox + edit. */
+  openTabMenu(workspace: Workspace) {
     const { intl } = this.props;
     const on = workspace.services.includes(KEEP_WS_LOADED_USID);
-    return {
-      on,
-      locked: false,
-      title: intl.formatMessage(
-        on ? messages.backgroundOn : messages.backgroundOff,
-      ),
-      onToggle: () => workspaceActions.toggleKeepLoaded({ workspace }),
-    };
+    Menu.buildFromTemplate([
+      {
+        type: 'checkbox',
+        label: intl.formatMessage(messages.menuRunInBackground),
+        checked: on,
+        click: () => workspaceActions.toggleKeepLoaded({ workspace }),
+      },
+      { type: 'separator' },
+      {
+        label: intl.formatMessage(messages.menuEdit),
+        click: () => workspaceActions.edit({ workspace }),
+      },
+    ]).popup();
   }
 
   render(): ReactElement | null {
@@ -202,14 +183,18 @@ class WorkspaceTabs extends Component<IProps> {
               workspaceStore.getWorkspaceServices(workspace),
               loaded,
             ),
-            title: `${workspace.name ?? ''} (${editHint})`,
+            title: `${workspace.name ?? ''}: ${intl.formatMessage(
+              workspace.services.includes(KEEP_WS_LOADED_USID)
+                ? messages.runsInBackground
+                : messages.sleepsInBackground,
+            )} (${editHint})`,
             onClick: () => {
               if (current !== workspace) {
                 workspaceActions.activate({ workspace });
               }
             },
-            onEdit: () => workspaceActions.edit({ workspace }),
-            background: this.backgroundToggle(workspace),
+            onMenu: () => this.openTabMenu(workspace),
+            background: workspace.services.includes(KEEP_WS_LOADED_USID),
           }),
         )}
         <button

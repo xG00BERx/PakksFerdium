@@ -540,7 +540,7 @@
   "settings.workspace.form.buttonDelete": "Delete workspace",
   "settings.workspace.form.buttonSave": "Save workspace",
   "settings.workspace.form.keepLoaded": "Keep this workspace running in the background (alerts while you are on another tab)*",
-  "settings.workspace.form.keepLoadedInfo": "*You can also flip this with the bell on the workspace tab.",
+  "settings.workspace.form.keepLoadedInfo": "*You can also flip this by right-clicking the workspace tab.",
   "settings.workspace.form.name": "Name",
   "settings.workspace.form.servicesInWorkspaceHeadline": "Services in this Workspace",
   "settings.workspace.form.yourWorkspaces": "Your workspaces",
@@ -613,9 +613,11 @@
   "workspaceDrawer.workspacesSettingsTooltip": "Edit workspaces settings",
   "workspaceTabs.addWorkspace": "Add or edit workspaces",
   "workspaceTabs.allServices": "All services",
-  "workspaceTabs.backgroundOff": "Sleeps while you are on another tab: no alerts from it. Click to keep it running in the background.",
-  "workspaceTabs.backgroundOn": "Runs in the background: alerts and unread counts come through while you are on another tab. Click to stop.",
-  "workspaceTabs.editHint": "Right-click to edit",
+  "workspaceTabs.editHint": "Right-click for options",
+  "workspaceTabs.menuEdit": "Edit workspace",
+  "workspaceTabs.menuRunInBackground": "Run in background (get alerts from this tab)",
+  "workspaceTabs.runsInBackground": "Runs in the background (alerts on)",
+  "workspaceTabs.sleepsInBackground": "Sleeps when not open (no alerts)",
   "workspaces.switchingIndicator.allServices": "All services",
   "workspaces.switchingIndicator.switchingTo": "Switching to"
 }
