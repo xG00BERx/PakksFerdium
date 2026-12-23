@@ -29,6 +29,7 @@ Your workspaces show as tabs, so switching (say, Personal ↔ Work) takes one cl
 
 - **Windows:** the tabs sit in the title bar, between the menu and the window buttons.
 - **Linux / macOS:** they appear as a slim strip at the top of the window.
+- **Reorder tabs:** drag a workspace tab left or right. The order is saved. **All services** always stays first.
 - Right-click a tab to edit the workspace. **+** opens workspace settings.
 - A tab that isn't selected shows a red count of unread messages.
 - To turn the tabs off: **Settings → Show workspaces as tabs at the top of the window**.
