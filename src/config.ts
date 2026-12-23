@@ -610,6 +610,7 @@ export const DEFAULT_APP_SETTINGS = {
   dashboardMode: false,
   dashboardLayout: {},
   dashboardLayouts: {},
+  workspaceOrder: [],
   fallbackLocale: 'en-US',
   beta: false,
   isAppMuted: false,

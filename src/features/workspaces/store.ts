@@ -16,6 +16,7 @@ import { WORKSPACES_ROUTES } from './constants';
 import type { Actions } from '../../actions/lib/actions';
 import { KEEP_WS_LOADED_USID } from '../../config';
 import type Workspace from './models/Workspace';
+import { moveItem, sortWorkspaces } from './order';
 
 const debug = require('../../preload-safe-debug')(
   'Ferdium:feature:workspaces:store',
@@ -61,9 +62,13 @@ export default class WorkspacesStore extends FeatureStore {
     makeObservable(this);
   }
 
-  @computed get workspaces() {
+  // TODO: [TS DEBT] fix type later
+  @computed get workspaces(): any[] {
     if (!this.isFeatureActive) return [];
-    return getUserWorkspacesRequest.result || [];
+    return sortWorkspaces(
+      getUserWorkspacesRequest.result || [],
+      this.stores.settings.app.workspaceOrder,
+    );
   }
 
   @computed get settings() {
@@ -114,6 +119,7 @@ export default class WorkspacesStore extends FeatureStore {
         this._toggleKeepAllWorkspacesLoadedSetting,
       ],
       [workspaceActions.toggleKeepLoaded, this._toggleKeepLoaded],
+      [workspaceActions.reorder, this._reorder],
     ]);
     this._registerActions(this._allActions);
 
@@ -349,6 +355,24 @@ export default class WorkspacesStore extends FeatureStore {
       debug('toggleKeepLoaded failed', error);
       localWorkspace.services.replace(previous);
     }
+  };
+
+  /**
+   * Move a workspace to another position. Saved in the app settings, because
+   * the server API has no way to change a workspace's order.
+   */
+  @action _reorder = ({ oldIndex, newIndex }) => {
+    if (oldIndex === newIndex) return;
+    this.actions?.settings.update({
+      type: 'app',
+      data: {
+        workspaceOrder: moveItem(
+          this.workspaces.map(workspace => workspace.id),
+          oldIndex,
+          newIndex,
+        ),
+      },
+    });
   };
 
   // Reactions

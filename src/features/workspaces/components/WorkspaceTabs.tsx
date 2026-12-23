@@ -2,12 +2,13 @@ import { Menu } from '@electron/remote';
 import { mdiPlus } from '@mdi/js';
 import classnames from 'classnames';
 import { inject, observer } from 'mobx-react';
-import { Component, type ReactElement } from 'react';
+import { Component, type PropsWithChildren, type ReactElement } from 'react';
 import {
   type WrappedComponentProps,
   defineMessages,
   injectIntl,
 } from 'react-intl';
+import { SortableContainer, SortableElement } from 'react-sortable-hoc';
 import Icon from '../../../components/ui/icon';
 import { KEEP_WS_LOADED_USID } from '../../../config';
 import type Service from '../../../models/Service';
@@ -65,63 +66,77 @@ const unreadCount = (services: Service[], loaded: Set<Service>): number =>
     )
     .reduce((sum, service) => sum + service.unreadDirectMessageCount, 0);
 
+interface ITabProps {
+  label: string;
+  isActive: boolean;
+  unread: number;
+  onClick: () => void;
+  onMenu?: () => void;
+  title?: string;
+  /** Show the small "runs in background" dot (not clickable). */
+  background?: boolean;
+}
+
+const Tab = ({
+  label,
+  isActive,
+  unread,
+  onClick,
+  onMenu,
+  title,
+  background,
+}: ITabProps): ReactElement => (
+  <button
+    type="button"
+    role="tab"
+    aria-selected={isActive}
+    title={title}
+    className={classnames('workspace-tabs__tab', { 'is-active': isActive })}
+    onClick={onClick}
+    onContextMenu={
+      onMenu
+        ? event => {
+            event.preventDefault();
+            onMenu();
+          }
+        : undefined
+    }
+  >
+    {background && (
+      <span className="workspace-tabs__bg-dot" aria-hidden="true" />
+    )}
+    <span className="workspace-tabs__label">{label}</span>
+    {unread > 0 && !isActive && (
+      <span className="workspace-tabs__badge">
+        {unread > 99 ? '99+' : unread}
+      </span>
+    )}
+  </button>
+);
+
+const SortableTab = SortableElement<ITabProps>(Tab);
+
+const SortableTabs = SortableContainer<PropsWithChildren>(
+  ({ children }: PropsWithChildren) => (
+    <div className="workspace-tabs__sortable" role="presentation">
+      {children}
+    </div>
+  ),
+);
+
+/** The library refuses to drag buttons by default, and our tabs are buttons. */
+const allowSortStart = () => false;
+
+/** Space must keep activating the focused tab instead of picking it up. */
+const NO_SORT_KEYS = { lift: [], drop: [], cancel: [], up: [], down: [] };
+
 /**
- * Browser-style tabs for switching workspaces with one click.
+ * Browser-style tabs for switching workspaces with one click. Drag a workspace
+ * tab sideways to move it; "All services" always stays first.
  */
 @inject('stores')
 @observer
 class WorkspaceTabs extends Component<IProps> {
-  renderTab({
-    key,
-    label,
-    isActive,
-    unread,
-    onClick,
-    onMenu,
-    title,
-    background,
-  }: {
-    key: string;
-    label: string;
-    isActive: boolean;
-    unread: number;
-    onClick: () => void;
-    onMenu?: () => void;
-    title?: string;
-    /** Show the small "runs in background" dot (not clickable). */
-    background?: boolean;
-  }): ReactElement {
-    return (
-      <button
-        key={key}
-        type="button"
-        role="tab"
-        aria-selected={isActive}
-        title={title}
-        className={classnames('workspace-tabs__tab', { 'is-active': isActive })}
-        onClick={onClick}
-        onContextMenu={
-          onMenu
-            ? event => {
-                event.preventDefault();
-                onMenu();
-              }
-            : undefined
-        }
-      >
-        {background && (
-          <span className="workspace-tabs__bg-dot" aria-hidden="true" />
-        )}
-        <span className="workspace-tabs__label">{label}</span>
-        {unread > 0 && !isActive && (
-          <span className="workspace-tabs__badge">
-            {unread > 99 ? '99+' : unread}
-          </span>
-        )}
-      </button>
-    );
-  }
-
   /** Right-click menu: run-in-background checkbox + edit. */
   openTabMenu(workspace: Workspace) {
     const { intl } = this.props;
@@ -162,41 +177,61 @@ class WorkspaceTabs extends Component<IProps> {
         className={`workspace-tabs workspace-tabs--${variant}`}
         role="tablist"
       >
-        {!hideAllServicesWorkspace &&
-          this.renderTab({
-            key: '__all__',
-            label: intl.formatMessage(messages.allServices),
-            isActive: !current,
-            unread: unreadCount(stores.services.all, loaded),
-            onClick: () => {
+        {!hideAllServicesWorkspace && (
+          <Tab
+            label={intl.formatMessage(messages.allServices)}
+            isActive={!current}
+            unread={unreadCount(stores.services.all, loaded)}
+            onClick={() => {
               if (current) {
                 workspaceActions.deactivate();
               }
-            },
-          })}
-        {workspaces.map((workspace: Workspace) =>
-          this.renderTab({
-            key: workspace.id ?? workspace.name ?? '',
-            label: workspace.name ?? '',
-            isActive: current === workspace,
-            unread: unreadCount(
-              workspaceStore.getWorkspaceServices(workspace),
-              loaded,
-            ),
-            title: `${workspace.name ?? ''}: ${intl.formatMessage(
-              workspace.services.includes(KEEP_WS_LOADED_USID)
-                ? messages.runsInBackground
-                : messages.sleepsInBackground,
-            )} (${editHint})`,
-            onClick: () => {
-              if (current !== workspace) {
-                workspaceActions.activate({ workspace });
-              }
-            },
-            onMenu: () => this.openTabMenu(workspace),
-            background: workspace.services.includes(KEEP_WS_LOADED_USID),
-          }),
+            }}
+          />
         )}
+        <SortableTabs
+          axis="x"
+          lockAxis="x"
+          lockToContainerEdges
+          lockOffset={0}
+          // The tabs shrink to fit and never scroll.
+          disableAutoscroll
+          distance={5}
+          helperClass="is-dragging"
+          shouldCancelStart={allowSortStart}
+          keyCodes={NO_SORT_KEYS}
+          onSortEnd={({ oldIndex, newIndex }) =>
+            workspaceActions.reorder({ oldIndex, newIndex })
+          }
+        >
+          {workspaces.map((workspace: Workspace, index: number) => {
+            const background = workspace.services.includes(KEEP_WS_LOADED_USID);
+            return (
+              <SortableTab
+                key={workspace.id ?? workspace.name ?? ''}
+                index={index}
+                label={workspace.name ?? ''}
+                isActive={current === workspace}
+                unread={unreadCount(
+                  workspaceStore.getWorkspaceServices(workspace),
+                  loaded,
+                )}
+                title={`${workspace.name ?? ''}: ${intl.formatMessage(
+                  background
+                    ? messages.runsInBackground
+                    : messages.sleepsInBackground,
+                )} (${editHint})`}
+                onClick={() => {
+                  if (current !== workspace) {
+                    workspaceActions.activate({ workspace });
+                  }
+                }}
+                onMenu={() => this.openTabMenu(workspace)}
+                background={background}
+              />
+            );
+          })}
+        </SortableTabs>
         <button
           type="button"
           className="workspace-tabs__add"

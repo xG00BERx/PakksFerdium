@@ -15,6 +15,7 @@ interface WorkspaceActions {
   update: (workspaceArg: WorkspaceArg) => void;
   toggleKeepAllWorkspacesLoadedSetting: () => void;
   toggleKeepLoaded: (workspaceArg: WorkspaceArg) => void;
+  reorder: (indexes: { oldIndex: number; newIndex: number }) => void;
 }
 
 export default createActionsFromDefinitions<WorkspaceActions>(
@@ -40,6 +41,10 @@ export default createActionsFromDefinitions<WorkspaceActions>(
     toggleKeepAllWorkspacesLoadedSetting: {},
     toggleKeepLoaded: {
       workspace: PropTypes.instanceOf(Workspace).isRequired,
+    },
+    reorder: {
+      oldIndex: PropTypes.number.isRequired,
+      newIndex: PropTypes.number.isRequired,
     },
   },
   PropTypes.checkPropTypes,

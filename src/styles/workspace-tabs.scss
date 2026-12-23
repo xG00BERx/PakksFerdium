@@ -9,7 +9,7 @@
   min-width: 0;
   overflow: hidden;
 
-  .workspace-tabs__tab {
+  &__tab {
     -webkit-app-region: no-drag;
     align-items: center;
     border-radius: 6px 6px 0 0;
@@ -49,7 +49,33 @@
     }
   }
 
-  .workspace-tabs__label {
+  // The workspace tabs, which can be dragged into another order.
+  &__sortable {
+    align-self: stretch;
+    display: flex;
+    flex: 0 1 auto;
+    min-width: 0;
+
+    // A margin instead of a gap: the drag library only accounts for margins.
+    .workspace-tabs__tab {
+      margin-right: 2px;
+      user-select: none;
+    }
+  }
+
+  // The copy of the tab that follows the cursor while dragging. It is added to
+  // the end of the page, so the tab styles must not depend on `.workspace-tabs`.
+  &__tab.is-dragging {
+    background: $theme-gray-lighter;
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
+    color: $theme-gray-dark;
+    // The copy's width is rounded down; leave room so the name is not cut off.
+    padding-right: 10px;
+    transition: none;
+    z-index: 1000;
+  }
+
+  &__label {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -57,7 +83,7 @@
 
   // Small passive dot: this workspace runs in the background (alerts on).
   // Toggled from the tab's right-click menu, never by clicking the tab.
-  .workspace-tabs__bg-dot {
+  &__bg-dot {
     background: var(--accent-color, #{$theme-brand-primary});
     border-radius: 50%;
     flex: 0 0 auto;
@@ -66,7 +92,7 @@
     width: 6px;
   }
 
-  .workspace-tabs__badge {
+  &__badge {
     background: $theme-brand-danger;
     border-radius: 8px;
     color: #fff;
@@ -79,7 +105,7 @@
     text-align: center;
   }
 
-  .workspace-tabs__add {
+  &__add {
     -webkit-app-region: no-drag;
     align-items: center;
     align-self: center;
@@ -130,7 +156,7 @@
 }
 
 .theme__dark .workspace-tabs {
-  .workspace-tabs__tab {
+  &__tab {
     color: $dark-theme-gray-lighter;
 
     &:hover {
@@ -144,7 +170,12 @@
     }
   }
 
-  .workspace-tabs__add {
+  &__tab.is-dragging {
+    background: $dark-theme-gray-dark;
+    color: $dark-theme-gray-lightest;
+  }
+
+  &__add {
     color: $dark-theme-gray-lighter;
 
     &:hover {
