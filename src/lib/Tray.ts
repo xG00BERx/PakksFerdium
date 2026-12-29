@@ -177,7 +177,9 @@ export default class TrayIcon {
   }
 
   _toggleWindow(): void {
-    const [mainWindow] = BrowserWindow.getAllWindows();
+    // Not getAllWindows()[0]: workspaces can be open in their own windows.
+    const { mainWindow } = this;
+    if (!mainWindow) return;
 
     if (mainWindow.isMinimized()) {
       mainWindow.restore();

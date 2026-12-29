@@ -40,6 +40,7 @@ import {
   ferdiumVersion,
   userDataPath,
 } from '../environment-remote';
+import { workspaceStore } from '../features/workspaces';
 import sleep from '../helpers/async-helpers';
 import { getLocale, getTranslatedText } from '../helpers/i18n-helpers';
 import {
@@ -526,6 +527,9 @@ export default class AppStore extends TypedStore {
         this.actions.service.setActive({
           serviceId,
         });
+
+        // That already raised the window of a popped-out workspace.
+        if (workspaceStore.popoutOfService(serviceId)) return;
 
         if (!mainWindow.isVisible()) {
           mainWindow.show();

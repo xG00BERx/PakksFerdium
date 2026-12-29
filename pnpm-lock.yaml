@@ -294,6 +294,9 @@ importers:
       jss:
         specifier: 10.10.0
         version: 10.10.0
+      jss-preset-default:
+        specifier: 10.10.0
+        version: 10.10.0
       languagedetect:
         specifier: 2.0.0
         version: 2.0.0

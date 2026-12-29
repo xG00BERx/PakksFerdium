@@ -11,6 +11,7 @@ import Services from '../../components/services/content/Services';
 import AppLoader from '../../components/ui/AppLoader';
 import { workspaceStore } from '../../features/workspaces';
 import WorkspaceDrawer from '../../features/workspaces/components/WorkspaceDrawer';
+import WorkspacePopouts from '../../features/workspaces/components/WorkspacePopouts';
 
 interface IProps extends StoresProps {}
 
@@ -165,6 +166,7 @@ class AppLayoutContainer extends Component<IProps> {
           >
             <Outlet />
           </AppLayout>
+          <WorkspacePopouts />
         </ThemeProvider>
       </MUIThemeProvider>
     );

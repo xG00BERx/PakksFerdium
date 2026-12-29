@@ -15,6 +15,7 @@ import {
   isDashboardModeActive,
   showAllTiles,
 } from '../../../features/dashboard';
+import { workspaceStore } from '../../../features/workspaces';
 import type Service from '../../../models/Service';
 import type { RealStores } from '../../../stores';
 import Appear from '../../ui/effects/Appear';
@@ -41,6 +42,11 @@ const messages = defineMessages({
   dashboardShowAll: {
     id: 'services.dashboardShowAll',
     defaultMessage: 'Show all services',
+  },
+  allPoppedOut: {
+    id: 'services.allPoppedOut',
+    defaultMessage:
+      'Everything here is open in its own window. Close a window to bring its workspace back.',
   },
   serverInfo: {
     id: 'services.serverInfo',
@@ -132,6 +138,9 @@ class Services extends Component<IProps, IState> {
       services.length > 0 &&
       Object.keys(getEffectiveLayout(stores)).length === 0;
 
+    const isEverythingPoppedOut =
+      services.length === 0 && workspaceStore.poppedOutServiceIds.size > 0;
+
     const { showConfetti } = this.state;
 
     return (
@@ -145,7 +154,12 @@ class Services extends Component<IProps, IState> {
             />
           </div>
         )}
-        {services.length === 0 && (
+        {isEverythingPoppedOut && (
+          <div className="dashboard-empty">
+            <p>{intl.formatMessage(messages.allPoppedOut)}</p>
+          </div>
+        )}
+        {services.length === 0 && !isEverythingPoppedOut && (
           <Appear transitionName="slideUp">
             <div className="services__no-service">
               <img

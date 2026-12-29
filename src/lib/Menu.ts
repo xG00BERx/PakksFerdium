@@ -1,5 +1,6 @@
 import os from 'node:os';
 import {
+  BrowserWindow,
   Menu,
   app,
   dialog,
@@ -46,6 +47,7 @@ import {
 } from '../environment';
 import { ferdiumVersion } from '../environment-remote';
 import {
+  type DashboardStores,
   autoArrangeDashboard,
   setDashboardMode,
   showAllTiles,
@@ -381,19 +383,25 @@ export const menuItems = defineMessages({
 });
 
 const getActiveService = (): Service | undefined => {
-  return window['ferdium'].stores.services.active;
+  return window['ferdium'].stores.services.focused;
+};
+
+/** The dashboard of the window that has focus. */
+const getDashboard = (): DashboardStores => {
+  const { focusedPopoutId } = workspaceStore;
+  return focusedPopoutId === null
+    ? window['ferdium'].stores
+    : workspaceStore.getPopoutDashboard(focusedPopoutId);
 };
 
 const toggleFullScreen = (): void => {
-  const mainWindow = getCurrentWindow();
+  // A popped-out workspace has a window of its own.
+  const target =
+    workspaceStore.focusedPopoutId === null
+      ? getCurrentWindow()
+      : BrowserWindow.getFocusedWindow();
 
-  if (!mainWindow) return;
-
-  if (mainWindow.isFullScreen()) {
-    mainWindow.setFullScreen(false);
-  } else {
-    mainWindow.setFullScreen(true);
-  }
+  target?.setFullScreen(!target.isFullScreen());
 };
 
 function titleBarTemplateFactory(
@@ -613,17 +621,14 @@ function titleBarTemplateFactory(
           label: intl.formatMessage(menuItems.dashboardAutoArrange),
           enabled: Boolean(window['ferdium'].stores.settings.app.dashboardMode),
           click: () => {
-            autoArrangeDashboard(
-              window['ferdium'].stores,
-              window['ferdium'].actions,
-            );
+            autoArrangeDashboard(getDashboard(), window['ferdium'].actions);
           },
         },
         {
           label: intl.formatMessage(menuItems.dashboardShowAll),
           enabled: Boolean(window['ferdium'].stores.settings.app.dashboardMode),
           click: () => {
-            showAllTiles(window['ferdium'].stores, window['ferdium'].actions);
+            showAllTiles(getDashboard(), window['ferdium'].actions);
           },
         },
         {
@@ -1199,7 +1204,7 @@ class FranzMenu implements StoresProps {
       },
     );
 
-    for (const [i, service] of services.allDisplayed.entries()) {
+    for (const [i, service] of services.displayedInFocusedWindow.entries()) {
       menu.push({
         label: this._getServiceName(service),
         accelerator: acceleratorString({
@@ -1211,7 +1216,7 @@ class FranzMenu implements StoresProps {
           suffix: '',
         }),
         type: 'radio',
-        checked: service.isActive,
+        checked: service === services.focused,
         click: () => {
           this.actions.service.setActive({ serviceId: service.id });
 
@@ -1224,8 +1229,8 @@ class FranzMenu implements StoresProps {
     }
 
     if (
-      services.active &&
-      services.active.recipe.id === CUSTOM_WEBSITE_RECIPE_ID
+      services.focused &&
+      services.focused.recipe.id === CUSTOM_WEBSITE_RECIPE_ID
     ) {
       menu.push(
         {

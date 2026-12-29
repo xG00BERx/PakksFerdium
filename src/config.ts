@@ -611,6 +611,7 @@ export const DEFAULT_APP_SETTINGS = {
   dashboardLayout: {},
   dashboardLayouts: {},
   workspaceOrder: [],
+  workspacePopouts: [],
   fallbackLocale: 'en-US',
   beta: false,
   isAppMuted: false,

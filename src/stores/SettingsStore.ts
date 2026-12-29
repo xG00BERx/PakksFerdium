@@ -11,6 +11,7 @@ import {
   FILE_SYSTEM_SETTINGS_TYPES,
   LOCAL_SERVER,
 } from '../config';
+import { POPOUT_EVENT, type PopoutEvent } from '../features/workspaces/popouts';
 import { hash } from '../helpers/password-helpers';
 import TypedStore from './lib/TypedStore';
 
@@ -61,7 +62,13 @@ export default class SettingsStore extends TypedStore {
 
     // Inactivity lock timer
     let inactivityTimer;
-    getCurrentWindow().on('blur', () => {
+    const stopInactivityTimer = () => {
+      if (inactivityTimer) {
+        clearTimeout(inactivityTimer);
+      }
+    };
+    const startInactivityTimer = () => {
+      stopInactivityTimer();
       if (
         this.all.app.isLockingFeatureEnabled &&
         this.all.app.inactivityLock !== 0
@@ -78,11 +85,13 @@ export default class SettingsStore extends TypedStore {
           this.all.app.inactivityLock * 1000 * 60,
         );
       }
-    });
-    getCurrentWindow().on('focus', () => {
-      if (inactivityTimer) {
-        clearTimeout(inactivityTimer);
-      }
+    };
+    getCurrentWindow().on('blur', startInactivityTimer);
+    getCurrentWindow().on('focus', stopInactivityTimer);
+    // Working in a popped-out workspace is not being inactive.
+    ipcRenderer.on(POPOUT_EVENT, (_event, { type }: PopoutEvent) => {
+      if (type === 'blur') startInactivityTimer();
+      if (type === 'focus') stopInactivityTimer();
     });
 
     ipcRenderer.on('appSettings', (_, resp) => {

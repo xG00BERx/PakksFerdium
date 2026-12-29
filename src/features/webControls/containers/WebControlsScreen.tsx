@@ -89,8 +89,12 @@ class WebControlsScreen extends Component<IProps> {
       return;
     }
 
-    this._setUrlAndHistory(webview.getURL());
     this.addWebviewEventListeners(webview);
+    try {
+      this._setUrlAndHistory(webview.getURL());
+    } catch {
+      // Not ready yet; the events above report the URL once it loads.
+    }
   }
 
   handleWebviewEvent = (e: any): void => {

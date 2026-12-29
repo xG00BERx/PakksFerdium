@@ -14,6 +14,7 @@ import {
 } from 'react-intl';
 import {
   type DashboardRect,
+  type DashboardStores,
   type ResizeDirection,
   dashboardUIState,
   getTileRect,
@@ -25,7 +26,6 @@ import {
 import type { Actions } from '../../actions/lib/actions';
 import Icon from '../../components/ui/icon';
 import type Service from '../../models/Service';
-import type { RealStores } from '../../stores';
 
 const messages = defineMessages({
   maximize: {
@@ -62,7 +62,9 @@ const DRAGGING_CLASS = 'dashboard--dragging';
 interface IProps extends WrappedComponentProps {
   service: Service;
   reload: () => void;
-  stores?: RealStores;
+  isActive: boolean;
+  /** The dashboard this tile is on: the main window's or a pop-out's. */
+  dashboard: DashboardStores;
   actions?: Actions;
 }
 
@@ -75,10 +77,13 @@ interface DragState {
   areaHeight: number;
 }
 
-@inject('stores', 'actions')
+@inject('actions')
 @observer
 class DashboardTileChrome extends Component<IProps> {
   drag: DragState | null = null;
+
+  /** The window the tile is in, which can be a workspace's own window. */
+  view: Window = window;
 
   componentWillUnmount() {
     this.stopListening();
@@ -88,16 +93,21 @@ class DashboardTileChrome extends Component<IProps> {
     if (event.button !== 0) {
       return;
     }
-    const { service, stores } = this.props;
+    const { service, dashboard } = this.props;
     const area = (event.currentTarget as HTMLElement).closest('.services');
-    const rect = getTileRect(stores!, service.id);
-    if (!area || !rect || dashboardUIState.maximizedId === service.id) {
+    const rect = getTileRect(dashboard, service.id);
+    if (
+      !area ||
+      !rect ||
+      dashboardUIState.isMaximized(service.id, dashboard.layoutKey)
+    ) {
       this.focusService();
       return;
     }
     event.preventDefault();
     event.stopPropagation();
 
+    this.view = area.ownerDocument.defaultView ?? window;
     const bounds = area.getBoundingClientRect();
     this.drag = {
       mode,
@@ -109,10 +119,10 @@ class DashboardTileChrome extends Component<IProps> {
     };
     dashboardUIState.setDraft(service.id, rect);
     // Webviews swallow mouse events; turn them off while dragging.
-    document.body.classList.add(DRAGGING_CLASS);
-    window.addEventListener('pointermove', this.onPointerMove);
-    window.addEventListener('pointerup', this.onPointerUp);
-    window.addEventListener('blur', this.onPointerUp);
+    this.view.document.body.classList.add(DRAGGING_CLASS);
+    this.view.addEventListener('pointermove', this.onPointerMove);
+    this.view.addEventListener('pointerup', this.onPointerUp);
+    this.view.addEventListener('blur', this.onPointerUp);
   }
 
   onPointerMove = (event: PointerEvent) => {
@@ -130,7 +140,7 @@ class DashboardTileChrome extends Component<IProps> {
   };
 
   onPointerUp = () => {
-    const { service, stores, actions } = this.props;
+    const { service, dashboard, actions } = this.props;
     const rect = dashboardUIState.draftRect;
     const moved =
       this.drag &&
@@ -139,7 +149,7 @@ class DashboardTileChrome extends Component<IProps> {
         key => rect[key] !== this.drag!.startRect[key],
       );
     if (moved && rect) {
-      saveTile(stores!, actions!, service.id, rect);
+      saveTile(dashboard, actions!, service.id, rect);
     }
     this.drag = null;
     dashboardUIState.setDraft(null);
@@ -150,15 +160,15 @@ class DashboardTileChrome extends Component<IProps> {
   };
 
   stopListening() {
-    document.body.classList.remove(DRAGGING_CLASS);
-    window.removeEventListener('pointermove', this.onPointerMove);
-    window.removeEventListener('pointerup', this.onPointerUp);
-    window.removeEventListener('blur', this.onPointerUp);
+    this.view.document.body.classList.remove(DRAGGING_CLASS);
+    this.view.removeEventListener('pointermove', this.onPointerMove);
+    this.view.removeEventListener('pointerup', this.onPointerUp);
+    this.view.removeEventListener('blur', this.onPointerUp);
   }
 
   focusService = () => {
-    const { service, actions } = this.props;
-    if (!service.isActive) {
+    const { service, isActive, actions } = this.props;
+    if (!isActive) {
       actions!.service.setActive({
         serviceId: service.id,
         keepActiveRoute: true,
@@ -167,8 +177,11 @@ class DashboardTileChrome extends Component<IProps> {
   };
 
   render() {
-    const { service, reload, stores, actions, intl } = this.props;
-    const isMaximized = dashboardUIState.maximizedId === service.id;
+    const { service, reload, dashboard, actions, intl } = this.props;
+    const isMaximized = dashboardUIState.isMaximized(
+      service.id,
+      dashboard.layoutKey,
+    );
     const isDragging = dashboardUIState.draftId === service.id;
     const name = service.name || service.recipe.name;
 
@@ -179,7 +192,9 @@ class DashboardTileChrome extends Component<IProps> {
             'is-dragging': isDragging,
           })}
           onPointerDown={event => this.startDrag(event, 'move')}
-          onDoubleClick={() => dashboardUIState.toggleMaximized(service.id)}
+          onDoubleClick={() =>
+            dashboardUIState.toggleMaximized(service.id, dashboard.layoutKey)
+          }
         >
           <img
             className="dashboard-tile__icon"
@@ -208,7 +223,12 @@ class DashboardTileChrome extends Component<IProps> {
                 isMaximized ? messages.restore : messages.maximize,
               )}
               onPointerDown={event => event.stopPropagation()}
-              onClick={() => dashboardUIState.toggleMaximized(service.id)}
+              onClick={() =>
+                dashboardUIState.toggleMaximized(
+                  service.id,
+                  dashboard.layoutKey,
+                )
+              }
             >
               <Icon
                 icon={isMaximized ? mdiArrowCollapse : mdiArrowExpand}
@@ -219,7 +239,7 @@ class DashboardTileChrome extends Component<IProps> {
               type="button"
               title={intl.formatMessage(messages.hide)}
               onPointerDown={event => event.stopPropagation()}
-              onClick={() => hideTile(stores!, actions!, service.id)}
+              onClick={() => hideTile(dashboard, actions!, service.id)}
             >
               <Icon icon={mdiEyeOff} size={0.7} />
             </button>

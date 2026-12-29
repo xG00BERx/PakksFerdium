@@ -45,6 +45,7 @@ import './electron/exception';
 import ipcApi from './electron/ipc-api';
 import { popupWindowOptions } from './electron/popupWindowOptions';
 import isPositionValid from './electron/windowUtils';
+import WorkspacePopouts from './electron/workspacePopouts';
 import { mainIpcHandler as basicAuthHandler } from './features/basicAuth';
 import DBus from './lib/DBus';
 import TrayIcon from './lib/Tray';
@@ -288,6 +289,25 @@ const createWindow = () => {
 
   enableWebContents(mainWindow.webContents);
   mainWindow.webContents.setWebRTCIPHandlingPolicy(webRTCIPHandlingPolicy);
+
+  // Workspaces the user moved out into their own windows
+  const workspacePopouts = new WorkspacePopouts({
+    mainWindow,
+    windowOptions: () => ({
+      backgroundColor,
+      webPreferences: {
+        spellcheck: retrieveSettingValue(
+          'enableSpellchecking',
+          DEFAULT_APP_SETTINGS.enableSpellchecking,
+        ) as boolean,
+        nodeIntegration: true,
+        contextIsolation: false,
+        webviewTag: true,
+      },
+      ...(isLinux ? linuxMainWindowConf : {}),
+    }),
+    isQuitting: () => willQuitApp,
+  });
 
   app.on('browser-window-created', (_, window) => {
     enableWebContents(window.webContents);
@@ -575,8 +595,10 @@ const createWindow = () => {
   // @ts-expect-error Property 'isMaximized' does not exist on type 'App'.
   app.isMaximized = mainWindow.isMaximized();
 
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    openExternalUrl(url);
+  mainWindow.webContents.setWindowOpenHandler(details => {
+    const popout = workspacePopouts.handleWindowOpen(details);
+    if (popout) return popout;
+    openExternalUrl(details.url);
     return { action: 'deny' };
   });
 

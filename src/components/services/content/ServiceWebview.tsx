@@ -35,8 +35,16 @@ class ServiceWebview extends Component<IProps> {
 
   private didAttachTimeout: ReturnType<typeof setTimeout> | null = null;
 
+  /** Where the service was before it moved to this window, and its own URL. */
+  private reopened: { page: string | null; serviceUrl: string };
+
   constructor(props: IProps) {
     super(props);
+
+    this.reopened = {
+      page: props.service.takePageToReopen(),
+      serviceUrl: props.service.url,
+    };
 
     this._setWebview = this._setWebview.bind(this);
 
@@ -161,6 +169,10 @@ class ServiceWebview extends Component<IProps> {
       return service.partition;
     };
 
+    // Go back to the service's own URL as soon as that changes.
+    const { page, serviceUrl } = this.reopened;
+    const src = page && serviceUrl === service.url ? page : service.url;
+
     const preloadScript = join(
       __dirname,
       '..',
@@ -174,7 +186,7 @@ class ServiceWebview extends Component<IProps> {
       <ElectronWebView
         ref={this.handleWebviewRef}
         autosize
-        src={service.url}
+        src={src}
         preload={preloadScript}
         partition={
           sandboxServices ? checkForSandbox() : 'persist:general-session'
