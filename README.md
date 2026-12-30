@@ -34,6 +34,15 @@ Your workspaces show as tabs, so switching (say, Personal ↔ Work) takes one cl
 - A tab that isn't selected shows a red count of unread messages.
 - To turn the tabs off: **Settings → Show workspaces as tabs at the top of the window**.
 
+### Workspaces in their own windows
+Put two workspaces on two monitors, like pulling a tab out of a browser.
+
+- **Pop out:** drag a workspace tab away from the tab bar and let go, or right-click it → **Move to its own window**.
+- **Bring it back:** drag the workspace's name from the top left of its window onto the main window (drop it on the tabs to choose its place), click **Return to main window**, or just close the window. On Windows you can also drag the whole window by its title bar onto the tabs.
+- You stay signed in. Each service reloads once when it moves, on the page you were on, so finish calls and unsent messages first.
+- Popped-out windows reopen in the same place after a restart.
+- A service in two workspaces shows in one window at a time.
+
 ### Alerts from other workspaces
 **Settings → Keep all workspaces running in the background (alerts from every workspace).** This is off by default.
 

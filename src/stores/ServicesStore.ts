@@ -204,8 +204,8 @@ export default class ServicesStore extends TypedStore {
     );
 
     reaction(
-      () => [...this._dashboardServiceIds].join(','),
-      () => this._wakeDashboardServices(),
+      () => [...this._visibleServiceIds].join(','),
+      () => this._wakeVisibleServices(),
     );
 
     reaction(
@@ -284,17 +284,31 @@ export default class ServicesStore extends TypedStore {
     return { settings: this.stores.settings, services: this };
   }
 
-  /** Services currently shown as tiles in dashboard mode. */
-  get _dashboardServiceIds(): Set<string> {
-    if (!isDashboardModeActive(this.stores)) {
-      return new Set();
+  /**
+   * Services on screen besides the active one: the tiles in dashboard mode,
+   * and whatever the windows of popped-out workspaces show.
+   */
+  get _visibleServiceIds(): Set<string> {
+    const isDashboard = isDashboardModeActive(this.stores);
+    const ids = new Set(
+      isDashboard ? Object.keys(getEffectiveLayout(this._dashboardStores)) : [],
+    );
+    for (const { id } of workspaceStore.popouts) {
+      const active = workspaceStore.getPopoutActiveService(id);
+      if (active) ids.add(active.id);
+      if (isDashboard) {
+        const dashboard = workspaceStore.getPopoutDashboard(id);
+        for (const tile of Object.keys(getEffectiveLayout(dashboard))) {
+          ids.add(tile);
+        }
+      }
     }
-    return new Set(Object.keys(getEffectiveLayout(this._dashboardStores)));
+    return ids;
   }
 
-  /** Wake every dashboard tile right away instead of on the next tick. */
-  @action _wakeDashboardServices() {
-    for (const id of this._dashboardServiceIds) {
+  /** Wake services that come on screen right away, not on the next tick. */
+  @action _wakeVisibleServices() {
+    for (const id of this._visibleServiceIds) {
       const service = this.one(id);
       if (service?.isEnabled && service.isHibernationRequested) {
         this._awake({ serviceId: id });
@@ -306,10 +320,10 @@ export default class ServicesStore extends TypedStore {
    * Run various maintenance tasks on services
    */
   _serviceMaintenance() {
-    const onDashboard = this._dashboardServiceIds;
+    const visible = this._visibleServiceIds;
     for (const service of this.enabled) {
-      // Tiles on the dashboard are always on screen, so keep them awake.
-      if (onDashboard.has(service.id)) {
+      // Keep services that are on screen awake.
+      if (visible.has(service.id)) {
         service.lastUsed = Date.now();
         if (service.isHibernationRequested) {
           this._awake({ serviceId: service.id });
@@ -428,6 +442,9 @@ export default class ServicesStore extends TypedStore {
       }
     }
 
+    // Services of popped-out workspaces are in their own windows
+    displayedServices = workspaceStore.withoutPoppedOut(displayedServices);
+
     // Make sure every service is in the list only once
     displayedServices = displayedServices.filter(
       (v, i, a) => a.indexOf(v) === i,
@@ -449,6 +466,32 @@ export default class ServicesStore extends TypedStore {
 
   @computed get active() {
     return this.all.find(service => service.isActive);
+  }
+
+  /** The active service of the window that has focus. */
+  @computed get focused(): Service | undefined {
+    const { focusedPopoutId } = workspaceStore;
+    return focusedPopoutId === null
+      ? this.active
+      : workspaceStore.getPopoutActiveService(focusedPopoutId);
+  }
+
+  /** The services to switch between in the window that has focus. */
+  @computed get displayedInFocusedWindow(): Service[] {
+    const { focusedPopoutId } = workspaceStore;
+    return focusedPopoutId === null
+      ? this.allDisplayed
+      : workspaceStore.getPopoutServices(focusedPopoutId);
+  }
+
+  /** Services shown in any window. */
+  @computed get displayedInAnyWindow(): Service[] {
+    return [
+      ...this.allDisplayed,
+      ...workspaceStore.popouts.flatMap(({ id }) =>
+        workspaceStore.getPopoutServices(id),
+      ),
+    ];
   }
 
   @computed get activeSettings() {
@@ -697,6 +740,12 @@ export default class ServicesStore extends TypedStore {
   }
 
   @action _setActive({ serviceId, keepActiveRoute = null }) {
+    const popout = workspaceStore.popoutOfService(serviceId);
+    if (popout) {
+      this._setActiveInPopout(popout.id, serviceId);
+      return;
+    }
+
     if (!keepActiveRoute) this.stores.router.push('/');
     const service = this.one(serviceId);
     const wasActive = service.isActive;
@@ -713,12 +762,7 @@ export default class ServicesStore extends TypedStore {
     if (isDashboardModeActive(this.stores)) {
       // Picking a hidden service from the sidebar puts it back on the dashboard.
       showTile(this._dashboardStores, this.actions, service.id);
-      if (
-        dashboardUIState.maximizedId &&
-        dashboardUIState.maximizedId !== service.id
-      ) {
-        dashboardUIState.toggleMaximized(service.id);
-      }
+      this._moveMaximizedTo(service.id);
     }
     service.retryFailedLoad(this.stores.app.isOnline, true);
 
@@ -729,15 +773,45 @@ export default class ServicesStore extends TypedStore {
       this.actions.todos.toggleTodosFeatureVisibility();
     }
 
-    // Update list of last used services
-    this.lastUsedServices = this.lastUsedServices.filter(
-      id => id !== serviceId,
-    );
-    this.lastUsedServices.unshift(serviceId);
+    this._markAsLastUsed(serviceId);
 
     // A different active service is focused by _focusServiceReaction.
     // Clicking the current service still needs to restore keyboard focus.
     if (wasActive) this._focusActiveService();
+  }
+
+  /** Select a service in the window of a popped-out workspace. */
+  @action _setActiveInPopout(popoutId: string, serviceId: string) {
+    const service = this.one(serviceId);
+    workspaceStore.setPopoutActiveService(popoutId, serviceId);
+    this._awake({ serviceId });
+
+    if (isDashboardModeActive(this.stores)) {
+      const dashboard = workspaceStore.getPopoutDashboard(popoutId);
+      showTile(dashboard, this.actions, serviceId);
+      this._moveMaximizedTo(serviceId, popoutId);
+    }
+    service.retryFailedLoad(this.stores.app.isOnline, true);
+    this._markAsLastUsed(serviceId);
+
+    workspaceStore.focusPopout(popoutId);
+    // Deferred so the service is visible when it takes focus.
+    setTimeout(() => this._focusService({ serviceId }), 0);
+  }
+
+  /** If another dashboard tile is maximized, maximize this one instead. */
+  _moveMaximizedTo(serviceId: string, windowKey?: string) {
+    const maximizedId = dashboardUIState.maximizedId(windowKey);
+    if (maximizedId && maximizedId !== serviceId) {
+      dashboardUIState.toggleMaximized(serviceId, windowKey);
+    }
+  }
+
+  @action _markAsLastUsed(serviceId: string) {
+    this.lastUsedServices = [
+      serviceId,
+      ...this.lastUsedServices.filter(id => id !== serviceId),
+    ];
   }
 
   @action _blurActive() {
@@ -750,23 +824,23 @@ export default class ServicesStore extends TypedStore {
   }
 
   @action _setActiveNext() {
-    const nextIndex = this._wrapIndex(
-      this.allDisplayed.findIndex(service => service.isActive),
-      1,
-      this.allDisplayed.length,
-    );
-
-    this._setActive({ serviceId: this.allDisplayed[nextIndex].id });
+    this._switchFocusedWindowBy(1);
   }
 
   @action _setActivePrev() {
-    const prevIndex = this._wrapIndex(
-      this.allDisplayed.findIndex(service => service.isActive),
-      -1,
-      this.allDisplayed.length,
+    this._switchFocusedWindowBy(-1);
+  }
+
+  _switchFocusedWindowBy(delta: number) {
+    const services = this.displayedInFocusedWindow;
+    if (services.length === 0) return;
+    const index = this._wrapIndex(
+      this.focused ? services.indexOf(this.focused) : -1,
+      delta,
+      services.length,
     );
 
-    this._setActive({ serviceId: this.allDisplayed[prevIndex].id });
+    this._setActive({ serviceId: services[index].id });
   }
 
   @action _setUnreadMessageCount({ serviceId, count }) {
@@ -1104,7 +1178,7 @@ export default class ServicesStore extends TypedStore {
   }
 
   @action _reloadActive() {
-    const service = this.active;
+    const service = this.focused;
     if (service) {
       this._reload({
         serviceId: service.id,
@@ -1211,7 +1285,7 @@ export default class ServicesStore extends TypedStore {
   }
 
   @action _openDevToolsForActiveService() {
-    const service = this.active;
+    const service = this.focused;
 
     if (service) {
       this._openDevTools({ serviceId: service.id });
@@ -1315,7 +1389,7 @@ export default class ServicesStore extends TypedStore {
         resetTimer(service);
       }
     } else {
-      for (const service of this.allDisplayed) resetTimer(service);
+      for (const service of this.displayedInAnyWindow) resetTimer(service);
     }
   }
 
@@ -1376,7 +1450,7 @@ export default class ServicesStore extends TypedStore {
     let unreadIndirectMessageCount = 0;
 
     if (showMessageBadgesEvenWhenMuted) {
-      for (const s of this.allDisplayed) {
+      for (const s of this.displayedInAnyWindow) {
         if (s.isBadgeEnabled) {
           const direct =
             showMessageBadgeWhenMuted || s.isNotificationEnabled
@@ -1429,7 +1503,16 @@ export default class ServicesStore extends TypedStore {
       const isMuted = isAppMuted || service.isMuted;
 
       if (isAttached && service.webview) {
-        service.webview.audioMuted = isMuted;
+        try {
+          service.webview.audioMuted = isMuted;
+        } catch {
+          // Not ready yet, for example right after moving to another window.
+          service.webview.addEventListener(
+            'dom-ready',
+            () => this._handleMuteSettings(),
+            { once: true },
+          );
+        }
       }
     }
   }

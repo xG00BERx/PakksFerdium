@@ -15,9 +15,15 @@ export * from './layout';
 
 interface SettingsLike {
   settings: { app: Record<string, any> };
+  /** Set for a workspace in its own window; the main window has none. */
+  layoutKey?: string;
 }
 
-type Stores = SettingsLike & { services: { allDisplayed: Service[] } };
+export type DashboardStores = SettingsLike & {
+  services: { allDisplayed: Service[] };
+};
+
+type Stores = DashboardStores;
 
 export const isDashboardModeActive = (stores: SettingsLike) =>
   Boolean(stores.settings.app.dashboardMode);
@@ -25,8 +31,8 @@ export const isDashboardModeActive = (stores: SettingsLike) =>
 const ALL_SERVICES_KEY = '__all__';
 
 /** Each workspace (and "All services") keeps its own layout. */
-export const currentLayoutKey = (): string =>
-  workspaceStore.activeWorkspace?.id ?? ALL_SERVICES_KEY;
+export const currentLayoutKey = (stores: SettingsLike): string =>
+  stores.layoutKey ?? workspaceStore.activeWorkspace?.id ?? ALL_SERVICES_KEY;
 
 function getAllLayouts(stores: SettingsLike): Record<string, unknown> {
   const layouts = toJS(stores.settings.app.dashboardLayouts);
@@ -35,7 +41,7 @@ function getAllLayouts(stores: SettingsLike): Record<string, unknown> {
 
 /** The stored layout for the active workspace, minus anything malformed. */
 export function getStoredLayout(stores: SettingsLike): DashboardLayout {
-  const key = currentLayoutKey();
+  const key = currentLayoutKey(stores);
   const all = getAllLayouts(stores);
   // Layouts saved before per-workspace layouts existed belong to "All services".
   const raw =
@@ -88,7 +94,7 @@ export function getTileRect(
   stores: Stores,
   serviceId: string,
 ): DashboardRect | null {
-  if (dashboardUIState.maximizedId === serviceId) {
+  if (dashboardUIState.isMaximized(serviceId, stores.layoutKey)) {
     return { x: 0, y: 0, w: 1, h: 1 };
   }
   if (dashboardUIState.draftId === serviceId && dashboardUIState.draftRect) {
@@ -107,7 +113,7 @@ function saveLayout(
     data: {
       dashboardLayouts: {
         ...getAllLayouts(stores),
-        [currentLayoutKey()]: layout,
+        [currentLayoutKey(stores)]: layout,
       },
     },
   });
@@ -136,8 +142,8 @@ export function saveTile(
 }
 
 export function hideTile(stores: Stores, actions: Actions, serviceId: string) {
-  if (dashboardUIState.maximizedId === serviceId) {
-    dashboardUIState.clearMaximized();
+  if (dashboardUIState.isMaximized(serviceId, stores.layoutKey)) {
+    dashboardUIState.clearMaximized(stores.layoutKey);
   }
   saveTile(stores, actions, serviceId, { hidden: true });
 }
@@ -162,7 +168,7 @@ export function autoArrangeDashboard(stores: Stores, actions: Actions) {
   const shownIds = getDashboardServices(stores)
     .filter(service => !stored[service.id]?.hidden)
     .map(service => service.id);
-  dashboardUIState.clearMaximized();
+  dashboardUIState.clearMaximized(stores.layoutKey);
   saveLayout(stores, actions, { ...stored, ...autoArrange(shownIds) });
 }
 
@@ -175,12 +181,12 @@ export function showAllTiles(stores: Stores, actions: Actions) {
       stored[id] = { ...stored[id], hidden: false };
     }
   }
-  dashboardUIState.clearMaximized();
+  dashboardUIState.clearMaximized(stores.layoutKey);
   saveLayout(stores, actions, { ...stored, ...autoArrange(ids) });
 }
 
 export function setDashboardMode(actions: Actions, enabled: boolean) {
-  dashboardUIState.clearMaximized();
+  dashboardUIState.clearAllMaximized();
   actions.settings.update({
     type: 'app',
     data: enabled

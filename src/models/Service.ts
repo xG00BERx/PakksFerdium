@@ -54,6 +54,9 @@ export default class Service {
 
   timer: NodeJS.Timeout | null = null;
 
+  /** Page to reopen when the service moves to another window. */
+  private pageToReopen: string | null = null;
+
   events = {};
 
   @observable isAttached: boolean = false;
@@ -518,6 +521,25 @@ export default class Service {
 
   @computed get partition(): string {
     return this.recipe.partition || `persist:service-${this.id}`;
+  }
+
+  /** Remember the open page, before the service moves to another window. */
+  rememberPage(): void {
+    this.pageToReopen = null;
+    if (this.isError || this.hasCrashed) return;
+    try {
+      const url: string | undefined = this.webview?.getURL();
+      if (url && /^https?:/.test(url)) this.pageToReopen = url;
+    } catch {
+      debug('No page to remember', this.name);
+    }
+  }
+
+  /** The remembered page, once. */
+  takePageToReopen(): string | null {
+    const url = this.pageToReopen;
+    this.pageToReopen = null;
+    return url;
   }
 
   initializeWebViewEvents({ handleIPCMessage, openWindow, stores }): void {

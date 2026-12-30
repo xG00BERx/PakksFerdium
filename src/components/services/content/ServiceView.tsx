@@ -10,12 +10,14 @@ import {
 import TopBarProgress from 'react-topbar-progress-indicator';
 import { CUSTOM_WEBSITE_RECIPE_ID } from '../../../config';
 import {
+  type DashboardStores,
   dashboardUIState,
   getTileRect,
   isDashboardModeActive,
 } from '../../../features/dashboard';
 import DashboardTileChrome from '../../../features/dashboard/DashboardTileChrome';
 import WebControlsScreen from '../../../features/webControls/containers/WebControlsScreen';
+import { workspaceStore } from '../../../features/workspaces';
 import type ServiceModel from '../../../models/Service';
 import type { RealStores } from '../../../stores';
 import MediaSource from '../../MediaSource';
@@ -44,6 +46,8 @@ interface IProps extends WrappedComponentProps {
   reload: () => void;
   edit: () => void;
   enable: () => void;
+  /** The popped-out workspace whose window shows this service. */
+  popoutId?: string;
   // isActive?: boolean; // TODO: [TECH DEBT][PROP NOT USED IN COMPONENT] check it
   stores?: RealStores;
   isSpellcheckerEnabled: boolean;
@@ -64,6 +68,14 @@ class ServiceView extends Component<IProps, IState> {
 
   forceRepaintTimeout: NodeJS.Timeout | undefined;
 
+  /** Selected in the window it is in. */
+  get isActive(): boolean {
+    const { popoutId, service } = this.props;
+    return popoutId === undefined
+      ? service.isActive
+      : workspaceStore.getPopoutActiveService(popoutId) === service;
+  }
+
   constructor(props: IProps) {
     super(props);
 
@@ -76,7 +88,7 @@ class ServiceView extends Component<IProps, IState> {
 
   componentDidMount() {
     this.autorunDisposer = autorun(() => {
-      if (this.props.service.isActive) {
+      if (this.isActive) {
         this.setState({ forceRepaint: true });
         this.forceRepaintTimeout = setTimeout(() => {
           this.setState({ forceRepaint: false });
@@ -101,8 +113,14 @@ class ServiceView extends Component<IProps, IState> {
       enable,
       stores,
       isSpellcheckerEnabled,
+      popoutId,
       intl,
     } = this.props;
+    const { isActive } = this;
+    const dashboard: DashboardStores =
+      popoutId === undefined
+        ? stores!
+        : workspaceStore.getPopoutDashboard(popoutId);
 
     const { navigationBarBehaviour, navigationBarManualActive } =
       stores!.settings.app;
@@ -113,21 +131,24 @@ class ServiceView extends Component<IProps, IState> {
         service.recipe.id === CUSTOM_WEBSITE_RECIPE_ID) ||
       navigationBarManualActive;
 
-    const isDashboard = isDashboardModeActive(stores!);
-    const tileRect = isDashboard ? getTileRect(stores!, service.id) : null;
+    const isDashboard = isDashboardModeActive(dashboard);
+    const tileRect = isDashboard ? getTileRect(dashboard, service.id) : null;
     const isOnDashboard = tileRect !== null;
     // In dashboard mode every visible tile behaves like the active service.
-    const isShown = service.isActive || isOnDashboard;
+    const isShown = isActive || isOnDashboard;
 
     const webviewClasses = classnames({
       services__webview: true,
       'services__webview-wrapper': true,
       'services__webview-wrapper--with-navbar': showNavBar,
-      'is-active': service.isActive,
+      'is-active': isActive,
       'services__webview--force-repaint': this.state.forceRepaint,
       'dashboard-tile': isDashboard,
       'dashboard-tile--hidden': isDashboard && !isOnDashboard,
-      'dashboard-tile--maximized': dashboardUIState.maximizedId === service.id,
+      'dashboard-tile--maximized': dashboardUIState.isMaximized(
+        service.id,
+        dashboard.layoutKey,
+      ),
       'dashboard-tile--dragging': dashboardUIState.draftId === service.id,
     });
 
@@ -152,7 +173,12 @@ class ServiceView extends Component<IProps, IState> {
         style={wrapperStyle}
       >
         {isOnDashboard && (
-          <DashboardTileChrome service={service} reload={reload} />
+          <DashboardTileChrome
+            service={service}
+            reload={reload}
+            isActive={isActive}
+            dashboard={dashboard}
+          />
         )}
         {isShown && service.isEnabled && (
           <>

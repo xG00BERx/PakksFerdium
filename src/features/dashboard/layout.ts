@@ -128,16 +128,19 @@ export function sanitizeTile(value: unknown): DashboardTileLayout | undefined {
   };
 }
 
+const MAIN_WINDOW = 'main';
+
 /**
  * Transient UI state for the dashboard (not persisted): the tile being
- * dragged or resized, and the tile temporarily maximized.
+ * dragged or resized, and the tile temporarily maximized in each window.
  */
 class DashboardUIState {
   @observable draftId: string | null = null;
 
   @observable draftRect: DashboardRect | null = null;
 
-  @observable maximizedId: string | null = null;
+  /** Maximized service by window: a popped-out workspace's id, or the main one. */
+  private maximized = observable.map<string, string>();
 
   constructor() {
     makeObservable(this);
@@ -148,12 +151,28 @@ class DashboardUIState {
     this.draftRect = rect;
   }
 
-  @action toggleMaximized(id: string) {
-    this.maximizedId = this.maximizedId === id ? null : id;
+  maximizedId(windowKey = MAIN_WINDOW): string | undefined {
+    return this.maximized.get(windowKey);
   }
 
-  @action clearMaximized() {
-    this.maximizedId = null;
+  isMaximized(id: string, windowKey = MAIN_WINDOW): boolean {
+    return this.maximizedId(windowKey) === id;
+  }
+
+  @action toggleMaximized(id: string, windowKey = MAIN_WINDOW) {
+    if (this.isMaximized(id, windowKey)) {
+      this.maximized.delete(windowKey);
+    } else {
+      this.maximized.set(windowKey, id);
+    }
+  }
+
+  @action clearMaximized(windowKey = MAIN_WINDOW) {
+    this.maximized.delete(windowKey);
+  }
+
+  @action clearAllMaximized() {
+    this.maximized.clear();
   }
 }
 

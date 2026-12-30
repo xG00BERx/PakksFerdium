@@ -16,6 +16,10 @@ interface WorkspaceActions {
   toggleKeepAllWorkspacesLoadedSetting: () => void;
   toggleKeepLoaded: (workspaceArg: WorkspaceArg) => void;
   reorder: (indexes: { oldIndex: number; newIndex: number }) => void;
+  popOut: (
+    options: WorkspaceArg & { position?: { x: number; y: number } },
+  ) => void;
+  dock: (options: WorkspaceArg & { index?: number }) => void;
 }
 
 export default createActionsFromDefinitions<WorkspaceActions>(
@@ -45,6 +49,14 @@ export default createActionsFromDefinitions<WorkspaceActions>(
     reorder: {
       oldIndex: PropTypes.number.isRequired,
       newIndex: PropTypes.number.isRequired,
+    },
+    popOut: {
+      workspace: PropTypes.instanceOf(Workspace).isRequired,
+      position: PropTypes.object,
+    },
+    dock: {
+      workspace: PropTypes.instanceOf(Workspace).isRequired,
+      index: PropTypes.number,
     },
   },
   PropTypes.checkPropTypes,

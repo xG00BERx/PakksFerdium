@@ -1,4 +1,12 @@
-import { action, computed, makeObservable, observable } from 'mobx';
+import { ipcRenderer } from 'electron';
+import {
+  action,
+  comparer,
+  computed,
+  makeObservable,
+  observable,
+  runInAction,
+} from 'mobx';
 import localStorage from 'mobx-localstorage';
 import matchRoute from '../../helpers/routing-helpers';
 import { createReactions } from '../../stores/lib/Reaction';
@@ -15,8 +23,19 @@ import { WORKSPACES_ROUTES } from './constants';
 
 import type { Actions } from '../../actions/lib/actions';
 import { KEEP_WS_LOADED_USID } from '../../config';
+import type Service from '../../models/Service';
+import type { DashboardStores } from '../dashboard';
 import type Workspace from './models/Workspace';
-import { moveItem, sortWorkspaces } from './order';
+import { moveVisibleItem, sortWorkspaces } from './order';
+import {
+  POPOUT_EVENT,
+  POPOUT_FOCUS,
+  type PopoutEvent,
+  type SavedPopout,
+  assignServices,
+  neighbourOf,
+  sanitizePopouts,
+} from './popouts';
 
 const debug = require('../../preload-safe-debug')(
   'Ferdium:feature:workspaces:store',
@@ -51,6 +70,18 @@ export default class WorkspacesStore extends FeatureStore {
   @observable isWorkspaceDrawerOpen = false;
 
   @observable isSettingsRouteActive = false;
+
+  /** The popped-out workspace whose window has focus, if any. */
+  @observable focusedPopoutId: string | null = null;
+
+  /** The popped-out workspace being dragged back over the main window. */
+  @observable dockingWorkspaceId: string | null = null;
+
+  /** The workspace tab being dragged out of the main window. */
+  @observable tearOff: { name: string; x: number; y: number } | null = null;
+
+  /** Where to open pop-outs the user dropped somewhere, by workspace id. */
+  popoutPositions = new Map<string, { x: number; y: number }>();
 
   stores: any; // TODO: [TS DEBT] fix type later
 
@@ -88,6 +119,30 @@ export default class WorkspacesStore extends FeatureStore {
     return !!this.activeWorkspace;
   }
 
+  /** Workspaces that are open in their own window, oldest first. */
+  @computed get popouts(): SavedPopout[] {
+    if (!this.isFeatureActive) return [];
+    return sanitizePopouts(this.stores.settings.app.workspacePopouts).filter(
+      ({ id }) => this._getWorkspaceById(id),
+    );
+  }
+
+  /** Workspaces that are tabs in the main window. */
+  @computed get dockedWorkspaces(): any[] {
+    return this.workspaces.filter(workspace => !this.isPoppedOut(workspace.id));
+  }
+
+  @computed({ equals: comparer.structural })
+  get popoutServiceIds(): Map<string, string[]> {
+    return assignServices(this.popouts, this.workspaces);
+  }
+
+  /** Services that are shown in another window than the main one. */
+  @computed({ equals: comparer.structural })
+  get poppedOutServiceIds(): Set<string> {
+    return new Set([...this.popoutServiceIds.values()].flat());
+  }
+
   // ========== PRIVATE PROPERTIES ========= //
 
   _wasDrawerOpenBeforeSettingsRoute = false;
@@ -120,6 +175,8 @@ export default class WorkspacesStore extends FeatureStore {
       ],
       [workspaceActions.toggleKeepLoaded, this._toggleKeepLoaded],
       [workspaceActions.reorder, this._reorder],
+      [workspaceActions.popOut, this._popOut],
+      [workspaceActions.dock, this._dock],
     ]);
     this._registerActions(this._allActions);
 
@@ -131,8 +188,11 @@ export default class WorkspacesStore extends FeatureStore {
       this._setActiveServiceOnWorkspaceSwitchReaction,
       this._activateLastUsedWorkspaceReaction,
       this._setWorkspaceBeingEditedReaction,
+      this._keepPopoutsOutOfMainWindowReaction,
     ]);
     this._registerReactions(this._allReactions);
+
+    ipcRenderer.on(POPOUT_EVENT, this._handlePopoutEvent);
 
     this.isFeatureActive = true;
   }
@@ -143,22 +203,104 @@ export default class WorkspacesStore extends FeatureStore {
     this.workspaceBeingEdited = null;
     this._setIsSwitchingWorkspace(false);
     this.isWorkspaceDrawerOpen = false;
+    this.focusedPopoutId = null;
+    this.setDockingWorkspace(null);
+    this.setTearOff(null);
   }
 
   @action stop() {
     super.stop();
     debug('WorkspacesStore::stop');
+    ipcRenderer.off(POPOUT_EVENT, this._handlePopoutEvent);
     this.reset();
     this.isFeatureActive = false;
   }
 
+  /** The services for the main window, which has no popped-out ones. */
   filterServicesByActiveWorkspace = services => {
     const { activeWorkspace, isFeatureActive } = this;
     if (isFeatureActive && activeWorkspace) {
-      return this.getWorkspaceServices(activeWorkspace);
+      return this.withoutPoppedOut(this.getWorkspaceServices(activeWorkspace));
     }
-    return services;
+    return this.withoutPoppedOut(services);
   };
+
+  withoutPoppedOut(services: Service[]): Service[] {
+    const { poppedOutServiceIds } = this;
+    return poppedOutServiceIds.size === 0
+      ? services
+      : services.filter(service => !poppedOutServiceIds.has(service.id));
+  }
+
+  isPoppedOut(workspaceId: string | null): boolean {
+    return this.popouts.some(({ id }) => id === workspaceId);
+  }
+
+  /** The pop-out that shows this service, if it is not in the main window. */
+  popoutOfService(serviceId: string): SavedPopout | undefined {
+    return this.popouts.find(({ id }) =>
+      this.popoutServiceIds.get(id)?.includes(serviceId),
+    );
+  }
+
+  /** The services a pop-out shows. */
+  getPopoutServices(id: string): Service[] {
+    const { services, settings } = this.stores;
+    return (this.popoutServiceIds.get(id) ?? [])
+      .map(serviceId => services.one(serviceId))
+      .filter(
+        service =>
+          service &&
+          !service.isTodosService &&
+          (service.isEnabled || settings.app.showDisabledServices),
+      );
+  }
+
+  /** The service selected in a pop-out. */
+  getPopoutActiveService(id: string): Service | undefined {
+    const services = this.getPopoutServices(id);
+    const saved = this.popouts.find(popout => popout.id === id);
+    return (
+      services.find(service => service.id === saved?.activeServiceId) ??
+      services.find(service => service.isEnabled) ??
+      services[0]
+    );
+  }
+
+  /** The dashboard of a pop-out: its own services and saved layout. */
+  getPopoutDashboard(id: string): DashboardStores {
+    const { stores } = this;
+    const getServices = () => this.getPopoutServices(id);
+    return {
+      settings: stores.settings,
+      services: {
+        get allDisplayed() {
+          return getServices();
+        },
+      },
+      layoutKey: id,
+    };
+  }
+
+  setPopoutActiveService(id: string, activeServiceId: string) {
+    this._savePopouts(
+      this.popouts.map(popout =>
+        popout.id === id ? { ...popout, activeServiceId } : popout,
+      ),
+    );
+  }
+
+  focusPopout(id: string) {
+    ipcRenderer.send(POPOUT_FOCUS, id);
+  }
+
+  @action setDockingWorkspace(id: string | null) {
+    this.dockingWorkspaceId = id;
+  }
+
+  @action setTearOff(tearOff: WorkspacesStore['tearOff']) {
+    this.tearOff = tearOff;
+  }
 
   getWorkspaceServices(workspace) {
     const { services } = this.stores;
@@ -168,6 +310,10 @@ export default class WorkspacesStore extends FeatureStore {
   // ========== PRIVATE METHODS ========= //
 
   _getWorkspaceById = id => this.workspaces.find(w => w.id === id);
+
+  _savePopouts(workspacePopouts: SavedPopout[]) {
+    this.actions?.settings.update({ type: 'app', data: { workspacePopouts } });
+  }
 
   _updateSettings = changes => {
     localStorage.setItem('workspaces', {
@@ -218,6 +364,11 @@ export default class WorkspacesStore extends FeatureStore {
   }
 
   @action _setActivateWorkspace = ({ workspace }) => {
+    if (this.isPoppedOut(workspace.id)) {
+      this.focusPopout(workspace.id);
+      return;
+    }
+
     // Indicate that we are switching to another workspace
     this._setIsSwitchingWorkspace(true);
     this._setNextWorkspace(workspace);
@@ -233,18 +384,7 @@ export default class WorkspacesStore extends FeatureStore {
     setTimeout(() => {
       this._setIsSwitchingWorkspace(false);
       this._setNextWorkspace(null);
-      if (this.stores.settings.app.splitMode) {
-        const serviceNames = new Set(
-          this.getWorkspaceServices(workspace).map(service => service.name),
-        );
-        for (const wrapper of document.querySelectorAll<HTMLDivElement>(
-          '.services__webview-wrapper',
-        )) {
-          wrapper.style.display = serviceNames.has(wrapper.dataset.name)
-            ? ''
-            : 'none';
-        }
-      }
+      this._updateSplitModeServices(workspace);
     }, animationDuration + 100);
   };
 
@@ -263,14 +403,130 @@ export default class WorkspacesStore extends FeatureStore {
     // Indicate that we are done switching to the default workspace
     setTimeout(() => {
       this._setIsSwitchingWorkspace(false);
-      if (this.stores.settings.app.splitMode) {
-        for (const wrapper of document.querySelectorAll<HTMLDivElement>(
-          '.services__webview-wrapper',
-        )) {
-          wrapper.style.display = '';
-        }
-      }
+      this._updateSplitModeServices(null);
     }, animationDuration + 100);
+  };
+
+  /** In split mode, only show the services of the given workspace (or all). */
+  _updateSplitModeServices(workspace: Workspace | null) {
+    if (!this.stores.settings.app.splitMode) return;
+    const serviceNames =
+      workspace &&
+      new Set(
+        this.getWorkspaceServices(workspace).map(service => service.name),
+      );
+    for (const wrapper of document.querySelectorAll<HTMLDivElement>(
+      '.services__webview-wrapper',
+    )) {
+      wrapper.style.display =
+        !serviceNames || serviceNames.has(wrapper.dataset.name) ? '' : 'none';
+    }
+  }
+
+  /**
+   * Switch the main window without the usual delay. That delay is there for
+   * the workspace drawer; here the tab itself comes or goes.
+   */
+  @action _switchImmediately(workspace: Workspace | null) {
+    this._setActiveWorkspace(workspace);
+    this._updateSettings({ lastActiveWorkspace: workspace?.id ?? null });
+    setTimeout(() => this._updateSplitModeServices(workspace), 0);
+  }
+
+  /** Move a workspace out of the main window into its own window. */
+  @action _popOut = ({
+    workspace,
+    position,
+  }: {
+    workspace: Workspace;
+    position?: { x: number; y: number };
+  }) => {
+    const id = workspace.id as string | null;
+    if (!id) return;
+    if (this.isPoppedOut(id)) {
+      this.focusPopout(id);
+      return;
+    }
+
+    const neighbour = neighbourOf(
+      this.dockedWorkspaces,
+      this._getWorkspaceById(id),
+    );
+    const activeService: Service | undefined = this.stores.services.active;
+    const activeServiceId =
+      activeService && workspace.services.includes(activeService.id)
+        ? activeService.id
+        : undefined;
+
+    this._rememberPages(workspace);
+    if (position) this.popoutPositions.set(id, position);
+    if (this.activeWorkspace === this._getWorkspaceById(id)) {
+      this._switchImmediately(neighbour ?? null);
+    }
+    this._savePopouts([...this.popouts, { id, activeServiceId }]);
+  };
+
+  /** Put a popped-out workspace back into the main window as a tab. */
+  @action _dock = ({
+    workspace,
+    index,
+  }: {
+    workspace: Workspace;
+    index?: number;
+  }) => {
+    const id = workspace.id as string | null;
+    this.setDockingWorkspace(null);
+    if (!id || !this.isPoppedOut(id)) return;
+
+    const activeService = this.getPopoutActiveService(id);
+    this._rememberPages(workspace);
+    if (this.focusedPopoutId === id) this.focusedPopoutId = null;
+    this._savePopouts(this.popouts.filter(popout => popout.id !== id));
+
+    const docked = this._getWorkspaceById(id);
+    if (index !== undefined) {
+      const oldIndex = this.dockedWorkspaces.indexOf(docked);
+      const newIndex = Math.min(index, this.dockedWorkspaces.length - 1);
+      this._reorder({ oldIndex, newIndex });
+    }
+    this._switchImmediately(docked);
+    if (activeService) {
+      // Once the main window has settled on a service of its own choice.
+      setTimeout(() => {
+        this.actions?.service.setActive({
+          serviceId: activeService.id,
+          keepActiveRoute: true,
+        });
+      }, 0);
+    }
+  };
+
+  /**
+   * A page can't move between windows, it has to be opened again. Remember
+   * where each service of the workspace is, so it reopens there.
+   */
+  _rememberPages(workspace: Workspace) {
+    for (const service of this.getWorkspaceServices(workspace)) {
+      service.rememberPage();
+    }
+  }
+
+  _handlePopoutEvent = (_event: unknown, { id, type }: PopoutEvent) => {
+    const popout = this.popouts.find(({ id: other }) => String(other) === id);
+    runInAction(() => {
+      if (type === 'main-focus') {
+        this.focusedPopoutId = null;
+      } else if (popout && type === 'focus') {
+        this.focusedPopoutId = popout.id;
+      } else if (popout && type === 'drag-over') {
+        this.setDockingWorkspace(popout.id);
+      } else if (type === 'drag-out') {
+        this.setDockingWorkspace(null);
+      }
+    });
+    if (popout && type === 'dock') {
+      this._dock({ workspace: this._getWorkspaceById(popout.id) });
+    }
   };
 
   @action _toggleWorkspaceDrawer = () => {
@@ -359,15 +615,17 @@ export default class WorkspacesStore extends FeatureStore {
 
   /**
    * Move a workspace to another position. Saved in the app settings, because
-   * the server API has no way to change a workspace's order.
+   * the server API has no way to change a workspace's order. The indexes count
+   * the tabs in the main window.
    */
   @action _reorder = ({ oldIndex, newIndex }) => {
     if (oldIndex === newIndex) return;
     this.actions?.settings.update({
       type: 'app',
       data: {
-        workspaceOrder: moveItem(
+        workspaceOrder: moveVisibleItem(
           this.workspaces.map(workspace => workspace.id),
+          id => !this.isPoppedOut(id),
           oldIndex,
           newIndex,
         ),
@@ -389,7 +647,9 @@ export default class WorkspacesStore extends FeatureStore {
     if (!this.isFeatureActive) return;
     if (this.activeWorkspace) {
       const activeService = this.stores.services.active;
-      const workspaceServices = this.getWorkspaceServices(this.activeWorkspace);
+      const workspaceServices = this.withoutPoppedOut(
+        this.getWorkspaceServices(this.activeWorkspace),
+      );
       if (workspaceServices.length <= 0) return;
       const isActiveServiceInWorkspace =
         workspaceServices.includes(activeService);
@@ -408,8 +668,25 @@ export default class WorkspacesStore extends FeatureStore {
       const { lastActiveWorkspace } = this.settings;
       if (lastActiveWorkspace) {
         const workspace = this._getWorkspaceById(lastActiveWorkspace);
-        if (workspace) this._setActivateWorkspace({ workspace });
+        if (workspace && !this.isPoppedOut(workspace.id)) {
+          this._setActivateWorkspace({ workspace });
+        }
       }
+    }
+  };
+
+  /**
+   * The main window must not hold on to a workspace or service that is open in
+   * its own window. Usually popping out takes care of that; this also covers
+   * startup and adding a service to a popped-out workspace.
+   */
+  _keepPopoutsOutOfMainWindowReaction = () => {
+    if (this.activeWorkspace && this.isPoppedOut(this.activeWorkspace.id)) {
+      this._setActiveWorkspace(null);
+    }
+    const activeService: Service | undefined = this.stores.services.active;
+    if (activeService && this.poppedOutServiceIds.has(activeService.id)) {
+      this.actions?.service.blurActive();
     }
   };
 

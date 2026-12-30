@@ -55,6 +55,9 @@ function createProps() {
     id: 'service-a',
     isActive: false,
     name: 'Service A',
+    recipe: {},
+    takePageToReopen: jest.fn((): string | null => null),
+    url: 'https://a.example/',
   };
 
   return {
@@ -74,6 +77,9 @@ jest.mock('../../../../src/preload-safe-debug', () => mockCreateDebugLogger);
 const ServiceWebview = jest.requireActual<
   typeof import('../../../../src/components/services/content/ServiceWebview')
 >('../../../../src/components/services/content/ServiceWebview').default;
+
+// The classic JSX transform needs React in scope.
+Object.assign(globalThis, { React: jest.requireActual('react') });
 
 describe('ServiceWebview', () => {
   it('moves webview listeners from old webview to replacement webview', () => {
@@ -136,5 +142,22 @@ describe('ServiceWebview', () => {
 
     expect(props.setWebviewReference).not.toHaveBeenCalled();
     jest.useRealTimers();
+  });
+
+  it('reopens the page a moved service was on, until its URL changes', () => {
+    const props = {
+      ...createProps(),
+      stores: {
+        app: { sandboxServices: [] },
+        settings: { app: { sandboxServices: true } },
+      },
+    };
+    const page = 'https://a.example/channel/42';
+    props.service.takePageToReopen.mockReturnValueOnce(page);
+    const component = new ServiceWebview(props as any) as ServiceWebviewClass;
+
+    expect(component.render().props.src).toBe(page);
+    props.service.url = 'https://b.example/';
+    expect(component.render().props.src).toBe('https://b.example/');
   });
 });

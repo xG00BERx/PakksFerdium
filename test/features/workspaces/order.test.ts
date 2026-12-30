@@ -1,5 +1,6 @@
 import {
   moveItem,
+  moveVisibleItem,
   sortWorkspaces,
 } from '../../../src/features/workspaces/order';
 
@@ -32,6 +33,14 @@ describe('workspace order', () => {
     it('moves an item in either direction', () => {
       expect(moveItem(['a', 'b', 'c'], 0, 1)).toEqual(['b', 'a', 'c']);
       expect(moveItem(['a', 'b', 'c'], 2, 0)).toEqual(['c', 'a', 'b']);
+    });
+  });
+
+  describe('moveVisibleItem', () => {
+    it('leaves hidden items where they are', () => {
+      expect(
+        moveVisibleItem(['a', 'hidden', 'b', 'c'], id => id !== 'hidden', 0, 2),
+      ).toEqual(['b', 'hidden', 'c', 'a']);
     });
   });
 });

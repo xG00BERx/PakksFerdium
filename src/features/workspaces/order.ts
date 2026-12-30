@@ -26,3 +26,21 @@ export function moveItem<T>(
   next.splice(newIndex, 0, ...next.splice(oldIndex, 1));
   return next;
 }
+
+/**
+ * Move an item within the visible part of a list. Items that are not visible
+ * (workspaces open in their own window) keep their place in the full list.
+ */
+export function moveVisibleItem<T>(
+  list: readonly T[],
+  isVisible: (item: T) => boolean,
+  oldIndex: number,
+  newIndex: number,
+): T[] {
+  const visible = moveItem(
+    list.filter(item => isVisible(item)),
+    oldIndex,
+    newIndex,
+  );
+  return list.map(item => (isVisible(item) ? visible.shift()! : item));
+}

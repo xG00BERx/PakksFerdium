@@ -1,0 +1,192 @@
+@use './config.scss' as *;
+
+// The window of a workspace that was moved out of the main window.
+.workspace-popout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+
+  &__bar {
+    align-items: stretch;
+    background: $theme-gray-lightest;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    color: $theme-gray-dark;
+    display: flex;
+    flex: 0 0 auto;
+    font-size: 12px;
+    gap: 8px;
+    height: 34px;
+    padding: 4px 8px 0;
+  }
+
+  // Can be dragged back onto the main window.
+  &__tab {
+    align-items: center;
+    background: $theme-gray-lighter;
+    border-radius: 6px 6px 0 0;
+    box-shadow: inset 0 -2px 0 var(--accent-color, #{$theme-brand-primary});
+    cursor: grab;
+    display: flex;
+    flex: 0 1 auto;
+    font-weight: 600;
+    min-width: 60px;
+    overflow: hidden;
+    padding: 0 12px;
+    text-overflow: ellipsis;
+    user-select: none;
+    white-space: nowrap;
+  }
+
+  &__services {
+    display: flex;
+    flex: 1 1 auto;
+    gap: 2px;
+    height: auto;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  &__service {
+    align-items: center;
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex;
+    flex: 0 0 auto;
+    height: 26px;
+    justify-content: center;
+    position: relative;
+    width: 34px;
+
+    img {
+      height: 18px;
+      width: 18px;
+    }
+
+    &:hover {
+      background: rgba(0, 0, 0, 0.05);
+    }
+
+    &.is-active {
+      background: rgba(0, 0, 0, 0.1);
+    }
+
+    &.is-disabled img {
+      filter: grayscale(100%);
+      opacity: 0.5;
+    }
+  }
+
+  &__badge {
+    background: $theme-brand-danger;
+    border-radius: 7px;
+    color: #fff;
+    font-size: 9px;
+    line-height: 13px;
+    min-width: 13px;
+    padding: 0 3px;
+    position: absolute;
+    right: 0;
+    text-align: center;
+    top: 0;
+  }
+
+  &__dock {
+    align-items: center;
+    border-radius: 4px;
+    color: inherit;
+    cursor: pointer;
+    display: flex;
+    flex: 0 0 auto;
+    gap: 6px;
+    height: 24px;
+    padding: 0 8px;
+
+    &:hover {
+      background: rgba(0, 0, 0, 0.06);
+    }
+  }
+
+  .services {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  &__message {
+    align-items: center;
+    background: $theme-gray-lightest;
+    color: $theme-gray-dark;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 16px;
+    justify-content: center;
+    padding: 40px;
+    text-align: center;
+  }
+}
+
+.theme__dark .workspace-popout {
+  &__bar,
+  &__message {
+    background: $dark-theme-gray-darker;
+    color: $dark-theme-gray-lightest;
+  }
+
+  &__tab {
+    background: $dark-theme-gray-dark;
+  }
+
+  &__service:hover,
+  &__dock:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  &__service.is-active {
+    background: rgba(255, 255, 255, 0.16);
+  }
+}
+
+// Main window, while a popped-out workspace is dragged back over it. Covers
+// the services, which would otherwise swallow the drag.
+.workspace-drop-target {
+  -webkit-app-region: no-drag;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.35);
+  border: 3px dashed var(--accent-color, #{$theme-brand-primary});
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  position: fixed;
+  z-index: 10000;
+
+  &__hint {
+    pointer-events: none;
+  }
+}
+
+.workspace-drop-target__hint,
+.workspace-tear-off {
+  background: $dark-theme-gray-darker;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  color: #fff;
+  font-size: 13px;
+  padding: 10px 16px;
+}
+
+// Follows the cursor while a tab is dragged away from the other tabs.
+.workspace-tear-off {
+  pointer-events: none;
+  position: fixed;
+  transform: translate(12px, 12px);
+  white-space: nowrap;
+  z-index: 10000;
+}
+
+.workspace-tabs--dragging webview {
+  pointer-events: none;
+}
+
+.workspace-tabs--tearing-off .workspace-tabs__tab.is-dragging {
+  opacity: 0;
+}
